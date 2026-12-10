@@ -1,10 +1,12 @@
 <?php
+
 use Xmf\Request;
 use XoopsModules\Tadtools\CkEditor;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_book3\Tools;
 
 /*-----------引入檔案區--------------*/
+
 require_once __DIR__ . '/header.php';
 $xoopsOption['template_main'] = 'tadbook3_index.tpl';
 require_once XOOPS_ROOT_PATH . '/header.php';
@@ -31,13 +33,13 @@ switch ($op) {
         header("location: {$_SERVER['PHP_SELF']}?op=list_docs&tbsn=$tbsn");
         exit;
 
-    //新增資料
+        //新增資料
     case 'insert_tad_book3':
         insert_tad_book3();
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
-    //輸入表格
+        //輸入表格
     case 'tad_book3_form':
         tad_book3_form($tbsn, $tbcsn);
         break;
@@ -57,13 +59,13 @@ switch ($op) {
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
-    //刪除文章
+        //刪除文章
     case 'delete_tad_book3_docs':
         delete_tad_book3_docs($tbdsn);
         header("location: {$_SERVER['PHP_SELF']}?tbsn={$tbsn}");
         exit;
 
-    //匯出書籍
+        //匯出書籍
     case 'tad_book3_export':
         tad_book3_export($tbsn);
         break;
@@ -99,7 +101,6 @@ function change_enable($enable, $tbdsn)
     global $xoopsDB;
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_book3_docs') . '` SET `enable` = ? WHERE `tbdsn` = ?';
     Utility::query($sql, 'si', [$enable, $tbdsn]) or Utility::web_error($sql, __FILE__, __LINE__);
-
 }
 
 //tad_book3編輯表單
@@ -362,7 +363,7 @@ function tad_book3_export($tbsn = '')
                                 if (copy($form_image, $new_image)) {
                                     $all .= "<li>[{$image}] {$form_image}→{$new_image}</li>";
                                 } else {
-                                    $all .= "<li style='color:red'>{$form_image}→{$new_image} 複製失敗！</li>";
+                                    $all .= "<li style='color: #D93025;'>{$form_image}→{$new_image} 複製失敗！</li>";
                                 }
                             }
                         }
@@ -394,7 +395,7 @@ function tad_book3_export($tbsn = '')
                                 if (copy($form_file, $new_file)) {
                                     $all .= "<li>[{$file}] {$form_file}→{$new_file}</li>";
                                 } else {
-                                    $all .= "<li style='color:red'>{$form_file}→{$new_file} 複製失敗！</li>";
+                                    $all .= "<li style='color: #D93025;'>{$form_file}→{$new_file} 複製失敗！</li>";
                                 }
                             }
                         }
@@ -446,6 +447,5 @@ function update_docs_sort($update_sort = [])
         $doc_sort_arr = decode_category($doc_sort);
         $sql          = 'UPDATE `' . $xoopsDB->prefix('tad_book3_docs') . '` SET `category` = ?, `page` = ?, `paragraph` = ?, `sort` = ? WHERE `tbdsn` = ?';
         Utility::query($sql, 'iiiii', [$doc_sort_arr['category'], $doc_sort_arr['page'], $doc_sort_arr['paragraph'], $doc_sort_arr['sort'], $tbdsn]) or Utility::web_error($sql, __FILE__, __LINE__);
-
     }
 }

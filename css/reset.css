@@ -19,25 +19,25 @@
 .page_content ol,
 .page_content li {
 	line-height: 2;
-	margin-bottom: 10px;
+	margin-bottom: 0.625rem;
 }
 
 .page_content pre span,
 .page_content pre div {
 	line-height: inherit;
-	margin-bottom: 0px;
+	margin-bottom: 0;
 }
 
 .page_content table {
 	border-collapse: collapse;
 	border-spacing: 0;
-	border: 1px solid rgb(176, 176, 176);
+	border: 0.0625rem solid rgb(176, 176, 176);
 }
 
 .page_content table td,
 .page_content table th {
-	padding: 1px 2px;
-	border: 1px solid rgb(176, 176, 176);
+	padding: 0.0625rem 0.125rem;
+	border: 0.0625rem solid rgb(176, 176, 176);
 }
 
 .page_content ul,
@@ -55,7 +55,7 @@
 }
 
 .page_content li {
-	margin-left: 2em;
+	margin-left: 2rem;
 	color: rgb(20, 20, 20);
 }
 
@@ -70,7 +70,7 @@
 }
 
 .page_content img {
-	margin-bottom: 20px;
+	margin-bottom: 1.25rem;
 }
 
 .page_content h1,
@@ -79,5 +79,5 @@
 .page_content h4,
 .page_content h5,
 .page_content h6 {
-	margin: 24px 0px 12px 0px;
+	margin: 1.5rem 0 0.75rem 0;
 }

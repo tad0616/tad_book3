@@ -20,16 +20,22 @@
 
 <{else}>
 
-    <div class="row" style="background-image: url('images/relink_bg.gif'); padding: 10px 0px;">
-        <div class="col-sm-4 text-left text-start">
+    <div class="row" style="background-image: url('images/relink_bg.gif'); padding: 0.625rem 0;">
+        <div class="col-sm-4 text-left text-start" aria-label="Previous Document">
             <{$p|default:''}>
         </div>
         <div class="col-sm-4 text-center">
-            <select onChange="window.location.href='page.php?tbsn=<{$tbsn|default:''}>&tbdsn='+this.value" class="form-control" title="Select Document">
+            <span id="select_hint" class="visually-hidden">
+                選擇後會自動跳轉頁面
+            </span>
+
+            <select aria-describedby="select_hint"
+            onchange="window.location.href='page.php?tbsn=<{$tbsn|default:''}>&tbdsn='+this.value"
+            class="form-control" title="請選擇文件，選擇後會自動跳轉頁面">
                 <{$doc_select|default:''}>
             </select>
         </div>
-        <div class="col-sm-4 text-right text-end">
+        <div class="col-sm-4 text-right text-end" aria-label="Next Document">
             <{$n|default:''}>
         </div>
     </div>
@@ -39,9 +45,9 @@
         <div class="col-sm-12">
             <div class="page_title">
                 <{if $book_title|default:false}>
-                    <a href="index.php?op=list_docs&tbsn=<{$tbsn|default:''}>"><{$book_title|default:''}></a>
+                    <a href="index.php?op=list_docs&tbsn=<{$tbsn|default:''}>" aria-label="<{$book_title|default:''}>"><{$book_title|default:''}></a>
                 <{else}>
-                    <a href="index.php?op=list_docs&tbsn=<{$tbsn|default:''}>"><{$tbsn|default:''}></a>
+                    <a href="index.php?op=list_docs&tbsn=<{$tbsn|default:''}>" aria-label="Back to Doc List"><{$tbsn|default:''}></a>
                 <{/if}>
             </div>
             <div class="page_content">
@@ -67,7 +73,9 @@
                                     </div>
                                 </div>
                             <{else}>
-                                <{$player|default:''}>
+                                <div aria-label="video player">
+                                    <{$player|default:''}>
+                                </div>
                             <{/if}>
                         <{else}>
                             <div class="card bg-dark text-white">
@@ -92,21 +100,30 @@
                         </div>
                     <{/if}>
                 <{/if}>
-                <{$content|default:''}>
+                <div aria-label="document content">
+                    <{$content|default:''}>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="row" style="background-image: url(images/relink_bg.gif); padding: 10px 0px;">
-        <div class="col-sm-4 text-left text-start">
+    <div class="row" style="background-image: url(images/relink_bg.gif); padding: 0.625rem 0;">
+        <div class="col-sm-4 text-left text-start" aria-label="Previous Document">
             <{$p|default:''}>
         </div>
         <div class="col-sm-4 text-center">
-            <select onChange="window.location.href='page.php?tbsn=<{$tbsn|default:''}>&tbdsn='+this.value" class="form-control" title="Select Document">
+
+            <span id="select_hint2" class="visually-hidden">
+                選擇後會自動跳轉頁面
+            </span>
+
+            <select aria-describedby="select_hint2"
+            onchange="window.location.href='page.php?tbsn=<{$tbsn|default:''}>&tbdsn='+this.value"
+            class="form-control" title="請選擇文件，選擇後會自動跳轉頁面">
                 <{$doc_select|default:''}>
             </select>
         </div>
-        <div class="col-sm-4 text-right text-end">
+        <div class="col-sm-4 text-right text-end" aria-label="Next Document">
             <{$n|default:''}>
         </div>
     </div>
@@ -116,13 +133,13 @@
     <div class="row">
         <div class="col-sm-6" style="text-align:left;vertical-align:bottom;">
             <a href="https://www.addtoany.com/add_to/printfriendly?linkurl=<{$xoops_url}>%2Fmodules%2Ftad_book3%2Fhtml.php%3Ftbdsn%3D<{$tbdsn|default:''}>&amp;linkname="
-                target="_blank">
+                target="_blank" aria-label="Download HTML or PDF">
                 <i class="fa fa-file-pdf"></i>
                 <{$smarty.const._MD_TADBOOK3_DL_HTML}> &
                 <{$smarty.const._MD_TADBOOK3_DL_PDF}>
             </a>
 
-            <a href="<{$xoops_url}>/modules/tad_book3/markdown.php?tbdsn=<{$tbdsn|default:''}>">
+            <a href="<{$xoops_url}>/modules/tad_book3/markdown.php?tbdsn=<{$tbdsn|default:''}>" aria-label="Download Markdown">
                 <i class="fa fa-github-alt"></i>
                 <{$smarty.const._MD_TADBOOK3_DL_MARKDOWN}>
             </a>

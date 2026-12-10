@@ -41,11 +41,11 @@
                 <div class="input-group-prepend input-group-addon">
                     <span class="input-group-text"><{$smarty.const._MD_TADBOOK3_INPUT_PASSWD}></span>
                 </div>
-                <input type="text" name="passwd" class="form-control">
+                <input type="text" name="passwd" class="form-control" aria-label="<{$smarty.const._MD_TADBOOK3_INPUT_PASSWD}>">
                 <div class="input-group-append input-group-btn">
                     <input type="hidden" name="tbsn" value=<{$tbsn|default:''}>>
                     <input type="hidden" name="op" value="check_passwd">
-                    <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SUBMIT}></button>
+                    <button type="submit" class="btn btn-primary" aria-label="<{$smarty.const._TAD_SUBMIT}>"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SUBMIT}></button>
                 </div>
             </div>
         </form>
@@ -60,16 +60,14 @@
         <div class="col-sm-5">
             <div class="text-right text-end">
                 <{if $tad_book3_adm|default:false}>
-                    <a href="page.php?tbsn=<{$tbsn|default:''}>&op=view_log" class="btn btn-sm btn-primary">
+                    <a href="page.php?tbsn=<{$tbsn|default:''}>&op=view_log" class="btn btn-sm btn-primary" aria-label="<{$smarty.const._MD_TADBOOK3_READING_STATUS}>">
                         <i class="fa fa-pie-chart" aria-hidden="true"></i>
                         <{$smarty.const._MD_TADBOOK3_READING_STATUS}>
                     </a>
                 <{/if}>
-                <a href="#" onclick="jQuery('#content_tbl').treetable('expandAll'); return false;" class="btn btn-sm btn-info"><i class="fa fa-square-plus" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_EXPAND_ALL}></a>
-                <a href="#" onclick="jQuery('#content_tbl').treetable('collapseAll'); return false;" class="btn btn-sm btn-warning"><i class="fa fa-square-minus" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_CLOSED_ALL}></a>
-                <!--
-                <{if $total_time|default:false}><a href="page.php?op=view_log" target="_blank" class="btn btn-sm btn-primary"><i class="fa fa-pie-chart" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_READING_STATUS}></a><{/if}>-->
-                <a href="https://www.addtoany.com/add_to/printfriendly?linkurl=<{$xoops_url}>%2Fmodules%2Ftad_book3%2Fhtml_all.php%3Ftbsn%3D<{$tbsn|default:''}>&amp;linkname=" target="_blank" class="btn btn-sm btn-success">
+                <a href="#" onclick="jQuery('#content_tbl').treetable('expandAll'); return false;" class="btn btn-sm btn-info" aria-label="<{$smarty.const._MD_TADBOOK3_EXPAND_ALL}>"><i class="fa fa-square-plus" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_EXPAND_ALL}></a>
+                <a href="#" onclick="jQuery('#content_tbl').treetable('collapseAll'); return false;" class="btn btn-sm btn-warning" aria-label="<{$smarty.const._MD_TADBOOK3_CLOSED_ALL}>"><i class="fa fa-square-minus" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_CLOSED_ALL}></a>
+                <a href="https://www.addtoany.com/add_to/printfriendly?linkurl=<{$xoops_url}>%2Fmodules%2Ftad_book3%2Fhtml_all.php%3Ftbsn%3D<{$tbsn|default:''}>&amp;linkname=" target="_blank" class="btn btn-sm btn-success" aria-label="Download HTML or PDF">
                     <i class="fa fa-file-pdf"></i>
                     <{$smarty.const._MD_TADBOOK3_DL_HTML}> &
                     <{$smarty.const._MD_TADBOOK3_DL_PDF}>
@@ -85,66 +83,78 @@
     <{/if}>
     <form action="index.php" method="post">
         <table id="content_tbl" class="table table-hover">
-            <{foreach from=$docs item=doc}>
-                <tr id="doc<{$doc.tbdsn}>" <{if $doc.ttid|default:false}>data-tt-id="<{$doc.ttid}>"<{/if}> <{if $doc.doc_sort_parent|default:false}>data-tt-parent-id="<{$doc.doc_sort_parent}>"<{/if}>>
-                    <td>
-                        <span class="doc_sort_<{$doc.doc_sort_level}>">
-                            <{if $doc.doc_sort_main != $doc.new_sort.main && $tad_book3_adm}>
-                                <span style="color:red;" title="<{$doc.doc_sort_main}>"><{$doc.new_sort.main}></span>
-                                <input type="hidden" name="update_sort[<{$doc.tbdsn}>]" value="<{$doc.new_sort.main}>">
-                            <{else}>
-                                <{$doc.new_sort.main}>
-                            <{/if}>
-                            <{$doc.enable_txt}>
-
-                            <a href="<{$xoops_url}>/modules/tad_book3/page.php?tbsn=<{$tbsn|default:''}>&tbdsn=<{$doc.tbdsn}>"><{$doc.title}></a>
-                        </span>
-                    </td>
-                    <td style="font-size: 0.8rem; color: gray; text-align: right;white-space: nowrap;">
-                        <{if $doc.time|default:false}>
-                            <{if $doc.percentage==100}>
-                                <span style="padding: 0px 2px; color: green";><i class="fa fa-check-circle" aria-hidden="true"></i></span>
-                            <{/if}>
-                            <{if $doc.percentage|default:false}>
-                                <span style="padding:0px;color: <{if $doc.percentage==100}>#1800ba<{elseif $doc.percentage >= 75}>#00a8b7<{elseif $doc.percentage >= 50}>#b58100<{elseif $doc.percentage >= 25}>#b22f00<{else}>gray<{/if}>;">
-                                    <i class="fa fa-chart-column" aria-hidden="true"></i>
-                                    <{$doc.percentage}>%
-                                </span>
-                            <{/if}>
-                            <i class="fa fa-clock" aria-hidden="true"></i>
-                            <{$doc.time}>
-                        <{/if}>
-                    </td>
-                    <td style="font-size: 0.8rem; color: gray; text-align: right;white-space: nowrap;">
-                        <{$doc.count}>
-                        <i class="fa fa-user"></i>
-                        <{$doc.last_modify_date}>
-                    </td>
-
+            <caption class="sr-only visually-hidden"><{$book_content|default:''}></caption>
+            <thead>
+                <tr>
+                    <th scope="col" style="text-align: left;"><{$smarty.const._MD_TADBOOK3_DOC_TITLE}></th>
+                    <th scope="col" style="text-align: right;"><{$smarty.const._MD_TADBOOK3_READING_STATUS}></th>
+                    <th scope="col" style="text-align: right;"><{$smarty.const._MD_TADBOOK3_LAST_MODIFY}></th>
                     <{if $my|default:false}>
-                        <td style="white-space: nowrap;">
-                            <a href="<{$xoops_url}>/modules/tad_book3/post.php?op=tad_book3_docs_form&tbdsn=<{$doc.tbdsn}>" class="btn btn-sm btn-xs btn-warning"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
+                        <th scope="col" style="text-align: center;"><{$smarty.const._TAD_FUNCTION}></th>
+                    <{/if}>
+                </tr>
+            </thead>
+            <tbody>
+                <{foreach from=$docs item=doc}>
+                    <tr id="doc<{$doc.tbdsn}>" <{if $doc.ttid|default:false}>data-tt-id="<{$doc.ttid}>"<{/if}> <{if $doc.doc_sort_parent|default:false}>data-tt-parent-id="<{$doc.doc_sort_parent}>"<{/if}>>
+                        <td>
+                            <span class="doc_sort_<{$doc.doc_sort_level}>">
+                                <{if $doc.doc_sort_main != $doc.new_sort.main && $tad_book3_adm}>
+                                    <span style="color: #D93025;" title="<{$doc.doc_sort_main}>"><{$doc.new_sort.main}></span>
+                                    <input type="hidden" name="update_sort[<{$doc.tbdsn}>]" value="<{$doc.new_sort.main}>">
+                                <{else}>
+                                    <{$doc.new_sort.main}>
+                                <{/if}>
+                                <{$doc.enable_txt}>
 
-                            <{if $doc.enable=='1'}>
-                                <a href="<{$xoops_url}>/modules/tad_book3/index.php?op=change_enable&enable=0&tbdsn=<{$doc.tbdsn}>&tbsn=<{$tbsn|default:''}>" class="btn btn-sm btn-xs btn-secondary btn-default"><{$smarty.const._TAD_UNABLE}></a>
-                            <{else}>
-                                <a href="<{$xoops_url}>/modules/tad_book3/post.php?op=change_enable&enable=1&tbdsn=<{$doc.tbdsn}>&tbsn=<{$tbsn|default:''}>" class="btn btn-sm btn-xs btn-success"><{$smarty.const._TAD_ENABLE}></a>
-                            <{/if}>
-
-                            <{if $doc.have_sub == 0}>
-                                <a href="javascript:delete_tad_book3_docs_func(<{$doc.tbdsn}>);" class="btn btn-sm btn-xs btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
+                                <a href="<{$xoops_url}>/modules/tad_book3/page.php?tbsn=<{$tbsn|default:''}>&tbdsn=<{$doc.tbdsn}>" aria-label="<{$doc.title}>"><{$doc.title}></a>
+                            </span>
+                        </td>
+                        <td style="font-size: 0.8rem; color: #444444; text-align: right;white-space: nowrap;">
+                            <{if $doc.time|default:false}>
+                                <{if $doc.percentage==100}>
+                                    <span style="padding: 0 0.125rem; color: #188038;" aria-label="completed"><i class="fa fa-check-circle" aria-hidden="true"></i></span>
+                                <{/if}>
+                                <{if $doc.percentage|default:false}>
+                                    <span style="padding: 0; color: <{if $doc.percentage==100}>#1a73e8<{elseif $doc.percentage >= 75}>#007b83<{elseif $doc.percentage >= 50}>#856404<{elseif $doc.percentage >= 25}>#a52a2a<{else}>#555555<{/if}>;">
+                                        <i class="fa fa-chart-column" aria-hidden="true"></i>
+                                        <{$doc.percentage}>%
+                                    </span>
+                                <{/if}>
+                                <i class="fa fa-clock" aria-hidden="true" title="time"></i>
+                                <span aria-label="reading time: <{$doc.time}>"><{$doc.time}></span>
                             <{/if}>
                         </td>
-                    <{/if}>
+                        <td style="font-size: 0.8rem; color: #444444; text-align: right;white-space: nowrap;">
+                            <span aria-label="views: <{$doc.count}>"><{$doc.count}></span>
+                            <i class="fa fa-user" aria-hidden="true" title="views"></i>
+                            <span aria-label="last modify date: <{$doc.last_modify_date}>"><{$doc.last_modify_date}></span>
+                        </td>
 
-                </tr>
-            <{/foreach}>
+                        <{if $my|default:false}>
+                            <td style="white-space: nowrap; text-align: center;">
+                                <a href="<{$xoops_url}>/modules/tad_book3/post.php?op=tad_book3_docs_form&tbdsn=<{$doc.tbdsn}>" class="btn btn-sm btn-xs btn-warning" aria-label="edit <{$doc.title}>"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
+
+                                <{if $doc.enable=='1'}>
+                                    <a href="<{$xoops_url}>/modules/tad_book3/index.php?op=change_enable&enable=0&tbdsn=<{$doc.tbdsn}>&tbsn=<{$tbsn|default:''}>" class="btn btn-sm btn-xs btn-secondary btn-default" aria-label="disable <{$doc.title}>"><{$smarty.const._TAD_UNABLE}></a>
+                                <{else}>
+                                    <a href="<{$xoops_url}>/modules/tad_book3/post.php?op=change_enable&enable=1&tbdsn=<{$doc.tbdsn}>&tbsn=<{$tbsn|default:''}>" class="btn btn-sm btn-xs btn-success" aria-label="enable <{$doc.title}>"><{$smarty.const._TAD_ENABLE}></a>
+                                <{/if}>
+
+                                <{if $doc.have_sub == 0}>
+                                    <a href="javascript:delete_tad_book3_docs_func(<{$doc.tbdsn}>);" class="btn btn-sm btn-xs btn-danger" aria-label="delete <{$doc.title}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
+                                <{/if}>
+                            </td>
+                        <{/if}>
+                    </tr>
+                <{/foreach}>
+            </tbody>
         </table>
         <{if $my|default:false}>
             <div class="bar">
                 <input type="hidden" name="tbsn" value="<{$tbsn|default:''}>">
                 <input type="hidden" name="op" value="update_docs_sort">
-                <button type="submit" class="btn btn-primary"><{$smarty.const._MD_TADBOOK3_MODIFY_ORDER}></button>
+                <button type="submit" class="btn btn-primary" aria-label="<{$smarty.const._MD_TADBOOK3_MODIFY_ORDER}>"><{$smarty.const._MD_TADBOOK3_MODIFY_ORDER}></button>
             </div>
         <{/if}>
     </form>

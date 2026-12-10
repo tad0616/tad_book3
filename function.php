@@ -1,4 +1,5 @@
 <?php
+
 use XoopsModules\Tadtools\CkEditor;
 use XoopsModules\Tadtools\SweetAlert;
 use XoopsModules\Tadtools\TadDataCenter;
@@ -6,6 +7,7 @@ use XoopsModules\Tadtools\TreeTable;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tadtools\Wcag;
 use XoopsModules\Tad_book3\Tools;
+
 if (!class_exists('XoopsModules\Tad_book3\Tools')) {
     require XOOPS_ROOT_PATH . '/modules/tad_book3/preloads/autoloader.php';
 }
@@ -624,7 +626,6 @@ function mk_thumb($tbsn = '', $col_name = '', $width = 100)
 
             $params = ["book_{$tbsn}.png", $tbsn];
             Utility::query($sql, 'si', $params);
-
         }
 
         $handle->file_new_name_body = "fb_book_{$tbsn}";
@@ -785,7 +786,7 @@ function doc_select($tbsn = '', $doc_sn = '')
             if ($now_uid != $uid) {
                 continue;
             }
-            $style = " style='color:gray;'";
+            $style = " style='color: #555555;'";
             $stat  = '[' . _MD_TADBOOK3_UNABLE . '] ';
         } else {
             $style = " style='color:black;'";
@@ -854,7 +855,6 @@ function delete_tad_book3_docs($tbdsn = '')
     check_update_cpps_del($tbdsn);
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbdsn`=?';
     Utility::query($sql, 'i', [$tbdsn]) or Utility::web_error($sql, __FILE__, __LINE__);
-
 }
 
 //檢查是否有相同的章節數，若有其他章節往前移動（刪除之意）
@@ -908,7 +908,6 @@ function check_update_cpps_del($tbdsn = 0)
 
         $result = Utility::query($sql, str_repeat('i', count($params)), $params) or Utility::web_error($sql, __FILE__, __LINE__);
     }
-
 }
 
 //刪除tad_book3 某筆資料資料
@@ -930,7 +929,6 @@ function delete_tad_book3($tbsn = '')
     //先刪除底下所有連結
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `tbsn`=?';
     Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
-
 }
 
 //刪除tad_book3_cate某筆資料資料
@@ -943,7 +941,6 @@ function delete_tad_book3_cate($tbcsn = '')
 
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3_cate') . '` WHERE `tbcsn` = ?';
     Utility::query($sql, 'i', [$tbcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
-
 }
 
 function secondsToTime($seconds = 0)
