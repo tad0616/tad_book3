@@ -1,3 +1,28 @@
+Tad Book3 5.1 (Released on 2026-12-10)
+====================================
+1. Raise minimum requirements to PHP 8.3 and XOOPS 2.5.11, with PHP 8.4 and 8.5 compatibility
+2. Fix failure when adding new books and categories
+3. Improve front-end and back-end accessibility and UI design (Bootstrap-Table in admin, clean editorial reading layout), migrating to Bootstrap 5 and jQuery 4 compatibility
+4. Protect create, edit, delete, sort, and import actions against CSRF and submit delete actions via POST
+5. Strengthen permission checks: book, article, category management and viewing logs require admin or co-editor rights; import requires admin rights
+6. Fix search, blocks, and download pages leaking content of restricted, scheduled, or password-protected books
+7. Fix article excerpts appearing in og:description before book password verification
+8. Store book passwords as hashes (auto-migrating legacy plaintext on next successful login), stop showing existing passwords in edit forms, allow removing passwords, and lock for 10 minutes after 5 failed attempts
+9. Fix multiple unescaped output XSS issues and hide book passwords in admin views
+10. Sanitize HTML in article content and book descriptions saved by co-editors (preserving YouTube and Vimeo embeds)
+11. Restrict uploads to MP4 videos, WEBVTT-formatted VTT subtitles, and common image formats for thumbnails and covers
+12. Fix cross-platform ffprobe path detection on non-Windows servers and allow saving even if screenshot capture fails
+13. Fix book export failures and corrupted ZIP archives, and exclude book passwords from exports
+14. Fix co-editors being unable to open article edit forms
+15. Fix viewing log page errors when video groups are configured
+16. Pre-fill the current user as author when creating or importing books
+17. Migrate tables to InnoDB and utf8mb4, add common query indexes, and widen counter columns during module upgrade
+18. Fix blank video duration and viewing progress in chapter lists and viewing logs (requires TadTools 4.1.2)
+19. Add visible sort order fields to book and category forms for keyboard-accessible reordering
+20. Upgrade bundled league/html-to-markdown to 5.2.4 and php-ffmpeg to 1.5.0 (Composer platform set to PHP 8.3)
+21. Optimize database queries for chapter lists, admin listings, and random book blocks, ensuring random blocks fill the configured count
+22. Fix deprecated string interpolation warnings in the book index block on PHP 8.2+
+
 Tad Book3 5.0 (Released on 2024-12-12)
 ====================================
 1. Support XOOPS 2.5.11
