@@ -49,5 +49,6 @@ switch ($op) {
 $xoopsTpl->assign('toolbar', Utility::toolbar_bootstrap($interface_menu, false, $interface_icon));
 $xoopsTpl->assign("tad_book3_adm", $tad_book3_adm);
 $xoopsTpl->assign("now_op", $op);
-$xoTheme->addStylesheet('modules/tad_book3/css/module.css');
+$xoTheme->addStylesheet('modules/tad_book3/css/module.css?v=' . filemtime(__DIR__ . '/css/module.css'));
+$xoTheme->addStylesheet('modules/tad_book3/css/ui.css?v=' . filemtime(__DIR__ . '/css/ui.css'));
 require_once XOOPS_ROOT_PATH . '/footer.php';

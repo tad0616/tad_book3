@@ -1,6 +1,7 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\AccessibilityFixer;
+use XoopsModules\Tadtools\BootstrapTable;
 use XoopsModules\Tadtools\CategoryHelper;
 use XoopsModules\Tadtools\CkEditor;
 use XoopsModules\Tadtools\FormValidator;
@@ -192,16 +193,11 @@ function list_tad_book3($tbcsn = '')
     $xoopsTpl->assign('tbcsn', $tbcsn);
 
     $and_tbcsn = !empty($tbcsn) ? 'and `tbcsn`=' . (int) $tbcsn : '';
-    $sql       = 'select * from  ' . $xoopsDB->prefix('tad_book3') . " where 1 $and_tbcsn order by `sort`";
-    //getPageBar($原sql語法, 每頁顯示幾筆資料, 最多顯示幾個頁數選項);
-    $PageBar = Utility::getPageBar($sql, 10, 10);
-    $bar     = $PageBar['bar'];
-    $sql     = $PageBar['sql'];
-    $total   = $PageBar['total'];
-    $result  = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
-    $i       = 0;
-    $books   = [];
-    $cates   = [];
+    $sql       = 'SELECT * FROM `' . $xoopsDB->prefix('tad_book3') . "` WHERE 1 $and_tbcsn ORDER BY `sort`";
+    $result    = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+    $i         = 0;
+    $books     = [];
+    $cates     = [];
     while (false !== ($data = $xoopsDB->fetchArray($result))) {
         $books[$i] = $data;
         //同一分類只查詢一次
@@ -222,8 +218,11 @@ function list_tad_book3($tbcsn = '')
         $books[$i]['video_groups'] = Utility::txt_to_group_name($data['video_group'], _MD_TADBOOK3_ALL_OPEN);
         $i++;
     }
+    $total = count($books);
+    BootstrapTable::render(false, false, true);
     $xoopsTpl->assign('books', $books);
-    $xoopsTpl->assign('bar', $bar);
+    $xoopsTpl->assign('book_count', $total);
+    $xoopsTpl->assign('bar', '');
     $xoopsTpl->assign('total', $total);
 
     tad_book3_delete_confirm('delete_tad_book3_cate_func', 'main.php?op=delete_tad_book3_cate&tbcsn=', 'tbcsn');

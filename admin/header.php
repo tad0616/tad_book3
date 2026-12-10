@@ -30,8 +30,9 @@ xoops_cp_header();
 // Define Stylesheet and JScript
 $xoTheme->addStylesheet('modules/tadtools/css/iconize.css');
 $xoTheme->addStylesheet(XOOPS_URL . "/modules/tadtools/css/xoops_adm{$_SESSION['bootstrap']}.css");
-$xoTheme->addStylesheet('modules/' . $xoopsModule->getVar('dirname') . '/css/module.css');
-$xoTheme->addStylesheet('modules/' . $xoopsModule->getVar('dirname') . '/css/admin.css');
+$xoTheme->addStylesheet('modules/' . $xoopsModule->getVar('dirname') . '/css/module.css?v=' . filemtime(dirname(__DIR__) . '/css/module.css'));
+$xoTheme->addStylesheet('modules/' . $xoopsModule->getVar('dirname') . '/css/admin.css?v=' . filemtime(dirname(__DIR__) . '/css/admin.css'));
+$xoTheme->addStylesheet('modules/' . $xoopsModule->getVar('dirname') . '/css/ui.css?v=' . filemtime(dirname(__DIR__) . '/css/ui.css'));
 //$xoTheme->addScript("browse.php?Frameworks/jquery/jquery.js");
 //$xoTheme->addScript("browse.php?modules/" . $xoopsModule->getVar("dirname") . "/js/admin.js");
 $tad_book3_adm = true;

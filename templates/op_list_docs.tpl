@@ -1,31 +1,33 @@
-<div class="row">
-    <div class="col-sm-3">
-        <{if $book|default:false}>
-            <div class="text-center">
-                <{include file="$xoops_rootpath/modules/tad_book3/templates/sub_tadbook3_book_shadow.tpl"}>
-            </div>
-        <{/if}>
-    </div>
-
-    <div class="col-sm-9">
-        <{if $title|default:false}>
-            <h2 class="my"><{$title|default:''|escape}></h2>
-        <{else}>
-            <h2 class="visually-hidden">Contents</h2>
-        <{/if}>
-        <div style="font-size: 0.8rem; margin: 10px 0px;">
-            <span class="badge bg-success"><{$cate|default:''|escape}></span>
-            <{$smarty.const._MD_TADBOOK3_CREATE_DATE}> <{$create_date|default:''|escape}>
+<div class="tb3-book-hero">
+    <div class="row g-4 align-items-center">
+        <div class="col-md-3">
+            <{if $book|default:false}>
+                <div class="text-center">
+                    <{include file="$xoops_rootpath/modules/tad_book3/templates/sub_tadbook3_book_shadow.tpl"}>
+                </div>
+            <{/if}>
         </div>
 
-        <{if $description|default:false}>
-            <div class="alert alert-info"><{$description|default:''}></div>
-        <{/if}>
-
-        <div class="text-end">
-            <{if $use_social_tools|default:false}>
-                <{$push_url|default:''}>
+        <div class="col-md-9">
+            <{if $title|default:false}>
+                <h2 class="tb3-cate-heading mb-2"><{$title|default:''|escape}></h2>
+            <{else}>
+                <h2 class="visually-hidden">Contents</h2>
             <{/if}>
+            <div class="tb3-book-meta">
+                <span class="tb3-badge"><{$cate|default:''|escape}></span>
+                <span><i class="fa fa-calendar" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_CREATE_DATE}> <{$create_date|default:''|escape}></span>
+            </div>
+
+            <{if $description|default:false}>
+                <div class="tb3-book-desc"><{$description|default:''}></div>
+            <{/if}>
+
+            <div class="text-end">
+                <{if $use_social_tools|default:false}>
+                    <{$push_url|default:''}>
+                <{/if}>
+            </div>
         </div>
     </div>
 </div>
@@ -45,30 +47,24 @@
         </form>
     </div>
 <{elseif $docs}>
-    <div class="row">
-        <div class="col-sm-7">
-            <h3 class="my">
-                <{$book_content|default:''|escape}>
-            </h3>
-        </div>
-        <div class="col-sm-5">
-            <div class="text-end">
-                <{if $tad_book3_adm|default:false}>
-                    <a href="page.php?tbsn=<{$tbsn|default:''}>&op=view_log" class="btn btn-sm btn-primary">
-                        <i class="fa fa-pie-chart" aria-hidden="true"></i>
-                        <{$smarty.const._MD_TADBOOK3_READING_STATUS}>
-                    </a>
-                <{/if}>
-                <a href="#" onclick="jQuery('#content_tbl').treetable('expandAll'); return false;" class="btn btn-sm btn-info"><i class="fa fa-square-plus" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_EXPAND_ALL}></a>
-                <a href="#" onclick="jQuery('#content_tbl').treetable('collapseAll'); return false;" class="btn btn-sm btn-warning"><i class="fa fa-square-minus" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_CLOSED_ALL}></a>
-                <!--
-                <{if $total_time|default:false}><a href="page.php?op=view_log" target="_blank" class="btn btn-sm btn-primary"><i class="fa fa-pie-chart" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_READING_STATUS}></a><{/if}>-->
-                <a href="https://www.addtoany.com/add_to/printfriendly?linkurl=<{$xoops_url}>%2Fmodules%2Ftad_book3%2Fhtml_all.php%3Ftbsn%3D<{$tbsn|default:''}>&amp;linkname=" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">
-                    <i class="fa fa-file-pdf" aria-hidden="true"></i><span class="visually-hidden">（另開新視窗）</span>
-                    <{$smarty.const._MD_TADBOOK3_DL_HTML}> &
-                    <{$smarty.const._MD_TADBOOK3_DL_PDF}>
+    <div class="tb3-section-bar">
+        <h3>
+            <{$book_content|default:''|escape}>
+        </h3>
+        <div class="tb3-toolbar-actions">
+            <{if $tad_book3_adm|default:false}>
+                <a href="page.php?tbsn=<{$tbsn|default:''}>&op=view_log" class="btn btn-sm btn-primary">
+                    <i class="fa fa-pie-chart" aria-hidden="true"></i>
+                    <{$smarty.const._MD_TADBOOK3_READING_STATUS}>
                 </a>
-            </div>
+            <{/if}>
+            <a href="#" onclick="jQuery('#content_tbl').treetable('expandAll'); return false;" class="btn btn-sm tb3-btn-subtle"><i class="fa fa-square-plus" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_EXPAND_ALL}></a>
+            <a href="#" onclick="jQuery('#content_tbl').treetable('collapseAll'); return false;" class="btn btn-sm tb3-btn-subtle"><i class="fa fa-square-minus" aria-hidden="true"></i> <{$smarty.const._MD_TADBOOK3_CLOSED_ALL}></a>
+            <a href="https://www.addtoany.com/add_to/printfriendly?linkurl=<{$xoops_url}>%2Fmodules%2Ftad_book3%2Fhtml_all.php%3Ftbsn%3D<{$tbsn|default:''}>&amp;linkname=" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">
+                <i class="fa fa-file-pdf" aria-hidden="true"></i><span class="visually-hidden">（另開新視窗）</span>
+                <{$smarty.const._MD_TADBOOK3_DL_HTML}> &amp;
+                <{$smarty.const._MD_TADBOOK3_DL_PDF}>
+            </a>
         </div>
     </div>
 
@@ -78,7 +74,8 @@
         </div>
     <{/if}>
     <form action="index.php" method="post">
-        <table id="content_tbl" class="table table-hover">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="<{$book_content|default:''|escape}>">
+        <table id="content_tbl" class="table tb3-table">
             <caption class="visually-hidden"><{$book_content|default:''|escape}></caption>
             <thead>
                 <tr>
@@ -131,7 +128,7 @@
                         <td style="white-space: nowrap;">
                             <a href="<{$xoops_url}>/modules/tad_book3/post.php?op=tad_book3_docs_form&tbdsn=<{$doc.tbdsn}>" class="btn btn-sm btn-warning" aria-label="<{$smarty.const._TAD_EDIT}> <{$doc.title|escape}>"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
 
-                            <button type="submit" formaction="index.php" formmethod="post" name="op" value="change_enable" class="btn btn-sm <{if $doc.enable=='1'}>btn-secondary<{else}>btn-success<{/if}>" onclick="this.form.enable.value='<{if $doc.enable=='1'}>0<{else}>1<{/if}>';this.form.tbdsn.value='<{$doc.tbdsn}>';"><{if $doc.enable=='1'}><{$smarty.const._TAD_UNABLE}><{else}><{$smarty.const._TAD_ENABLE}><{/if}></button>
+                            <button type="submit" formaction="index.php" formmethod="post" name="op" value="change_enable" class="btn btn-sm <{if $doc.enable=='1'}>btn-secondary<{else}>btn-success<{/if}>" aria-label="<{if $doc.enable=='1'}><{$smarty.const._TAD_UNABLE}><{else}><{$smarty.const._TAD_ENABLE}><{/if}> <{$doc.title|escape}>" onclick="this.form.enable.value='<{if $doc.enable=='1'}>0<{else}>1<{/if}>';this.form.tbdsn.value='<{$doc.tbdsn}>';"><{if $doc.enable=='1'}><{$smarty.const._TAD_UNABLE}><{else}><{$smarty.const._TAD_ENABLE}><{/if}></button>
 
                             <{if $doc.have_sub == 0}>
                                 <a href="javascript:delete_tad_book3_docs_func(<{$doc.tbdsn}>);" class="btn btn-sm btn-danger" aria-label="<{$smarty.const._TAD_DEL}> <{$doc.title|escape}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
@@ -143,6 +140,7 @@
             <{/foreach}>
             </tbody>
         </table>
+        </div>
         <{if $my|default:false}>
             <div class="bar">
                 <input type="hidden" name="tbsn" value="<{$tbsn|default:''}>">

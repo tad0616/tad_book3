@@ -1,4 +1,5 @@
-<h3 class="my"><{$smarty.const._MD_INPUT_DOC_FORM}></h3>
+<div class="tb3-form-panel">
+<h2 class="tb3-cate-heading mb-4"><{$smarty.const._MD_INPUT_DOC_FORM}></h2>
 
 <form action="<{$action|default:''}>" method="post" id="myForm" enctype="multipart/form-data">
     <{$token|default:''}>
@@ -13,10 +14,10 @@
             </select>
         </div>
 
-        <span class="col-sm-1 col-form-label text-md-end">
+        <span class="col-sm-1 col-form-label text-md-end" id="doc_enable_label">
             <{$smarty.const._MD_TADBOOK3_STATUS}>
         </span>
-        <div class="col-sm-2">
+        <div class="col-sm-2" role="radiogroup" aria-labelledby="doc_enable_label">
             <div class="form-check-inline">
                 <label class="form-check-label">
                     <input class="form-check-input" type="radio" name="enable" id="enable1" value="1" <{if $enable=="1"}>checked<{/if}>>
@@ -81,18 +82,18 @@
     </div>
 
     <div class="row mb-3">
-        <span class="col-sm-1 col-form-label text-md-end">
+        <label class="col-sm-1 col-form-label text-md-end" for="video">
             <{$smarty.const._MD_TADBOOK3_MP4}>
-        </span>
+        </label>
         <div class="col-sm-11">
             <{$upform|default:''}>
         </div>
     </div>
 
     <div class="row mb-3">
-        <span class="col-sm-1 col-form-label text-md-end">
+        <label class="col-sm-1 col-form-label text-md-end" for="video_vtt">
             <{$smarty.const._MD_TADBOOK3_VTT}>
-        </span>
+        </label>
         <div class="col-sm-11">
             <{$upform_vtt|default:''}>
         </div>
@@ -100,9 +101,9 @@
 
     <{if $upform_pic|default:false}>
         <div class="row mb-3">
-            <span class="col-sm-1 col-form-label text-md-end">
+            <label class="col-sm-1 col-form-label text-md-end" for="video_thumb">
                 <{$smarty.const._MD_TADBOOK3_SCREENSHOT}>
-            </span>
+            </label>
             <div class="col-sm-11">
                 <{$upform_pic|default:''}>
             </div>
@@ -110,9 +111,9 @@
     <{/if}>
 
     <div class="row mb-3">
-        <span class="col-sm-1 col-form-label text-md-end">
+        <label class="col-sm-1 col-form-label text-md-end" for="read_group">
             <{$smarty.const._MD_TADBOOK3_READ_GROUP}>
-        </span>
+        </label>
         <div class="col-md-3">
             <{$group_menu|default:''}>
         </div>
@@ -121,16 +122,22 @@
                 <li><{$smarty.const._MD_TADBOOK3_READ_GROUP}><{$smarty.const._MD_TADBOOK3_START_DATE_SETUP}>
                     <table class="table table-sm">
                         <caption class="visually-hidden"><{$smarty.const._MD_TADBOOK3_READ_GROUP}><{$smarty.const._MD_TADBOOK3_START_DATE_SETUP}></caption>
+                        <thead class="visually-hidden">
+                            <tr>
+                                <th scope="col"><{$smarty.const._MD_TADBOOK3_READ_GROUP}></th>
+                                <th scope="col"><{$smarty.const._MD_TADBOOK3_START_DATE_SETUP}></th>
+                            </tr>
+                        </thead>
                         <tbody>
                             <{foreach from=$read_group_arr key=i item=gid name=read_group_arr}>
                                 <{if $gid==''}>
                                     <tr>
-                                        <td style="width:30%"><{$smarty.const._MD_TADBOOK3_ALL_GROUP}></td>
+                                        <th scope="row" class="fw-normal" style="width:30%"><{$smarty.const._MD_TADBOOK3_ALL_GROUP}></th>
                                         <td style="width:70%"><input class="form-control form-control-sm" type="text" name="read_group_date[]" aria-label="<{$smarty.const._MD_TADBOOK3_ALL_GROUP}>" onClick="WdatePicker({dateFmt:'yyyy-MM-dd HH:mm:ss' , startDate:'%y-%M-%d %H:%m:00}'})" value="<{if $read_group_date.0}><{$read_group_date.0.0|escape}><{else}><{$now|default:''|escape}><{/if}>"></td>
                                     </tr>
                                 <{else}>
                                     <tr>
-                                        <td style="width:30%"><{$groups.$gid|escape}></td>
+                                        <th scope="row" class="fw-normal" style="width:30%"><{$groups.$gid|escape}></th>
                                         <td style="width:70%"><input class="form-control form-control-sm" type="text" name="read_group_date[<{$gid|default:''}>]" aria-label="<{$groups.$gid|escape}>" onClick="WdatePicker({dateFmt:'yyyy-MM-dd HH:mm:ss' , startDate:'%y-%M-%d %H:%m:00}'})" value="<{if $read_group_date.$gid}><{$read_group_date.$gid.0|escape}><{else}><{$now|default:''|escape}><{/if}>"></td>
                                     </tr>
                                 <{/if}>
@@ -143,9 +150,9 @@
     </div>
 
     <div class="row mb-3">
-        <span class="col-sm-1 col-form-label text-md-end">
+        <label class="col-sm-1 col-form-label text-md-end" for="video_group">
             <{$smarty.const._MD_TADBOOK3_VIDEO_GROUP}>
-        </span>
+        </label>
         <div class="col-md-3">
             <{$video_group_menu|default:''}>
         </div>
@@ -154,16 +161,22 @@
                 <li><{$smarty.const._MD_TADBOOK3_VIDEO_GROUP}><{$smarty.const._MD_TADBOOK3_START_DATE_SETUP}>
                     <table class="table table-sm">
                         <caption class="visually-hidden"><{$smarty.const._MD_TADBOOK3_VIDEO_GROUP}><{$smarty.const._MD_TADBOOK3_START_DATE_SETUP}></caption>
+                        <thead class="visually-hidden">
+                            <tr>
+                                <th scope="col"><{$smarty.const._MD_TADBOOK3_VIDEO_GROUP}></th>
+                                <th scope="col"><{$smarty.const._MD_TADBOOK3_START_DATE_SETUP}></th>
+                            </tr>
+                        </thead>
                         <tbody>
                             <{foreach from=$video_group_arr key=i item=gid name=video_group_arr}>
                                 <{if $gid==''}>
                                     <tr>
-                                        <td style="width:30%"><{$smarty.const._MD_TADBOOK3_ALL_GROUP}></td>
+                                        <th scope="row" class="fw-normal" style="width:30%"><{$smarty.const._MD_TADBOOK3_ALL_GROUP}></th>
                                         <td style="width:70%"><input class="form-control form-control-sm" type="text" name="video_group_date[]" aria-label="<{$smarty.const._MD_TADBOOK3_ALL_GROUP}>" onClick="WdatePicker({dateFmt:'yyyy-MM-dd HH:mm:ss' , startDate:'%y-%M-%d %H:%m:00}'})" value="<{if $video_group_date.0}><{$video_group_date.0.0|escape}><{else}><{$now|default:''|escape}><{/if}>"></td>
                                     </tr>
                                 <{else}>
                                     <tr>
-                                        <td style="width:30%"><{$groups.$gid|escape}></td>
+                                        <th scope="row" class="fw-normal" style="width:30%"><{$groups.$gid|escape}></th>
                                         <td style="width:70%"><input class="form-control form-control-sm" type="text" name="video_group_date[<{$gid|default:''}>]" aria-label="<{$groups.$gid|escape}>" onClick="WdatePicker({dateFmt:'yyyy-MM-dd HH:mm:ss' , startDate:'%y-%M-%d %H:%m:00}'})" value="<{if $video_group_date.$gid}><{$video_group_date.$gid.0|escape}><{else}><{$now|default:''|escape}><{/if}>"></td>
                                     </tr>
                                 <{/if}>
@@ -198,10 +211,11 @@
     </div>
 
 
-    <div class="bar">
+    <div class="tb3-form-actions">
         <input type="hidden" name="tbdsn" value="<{$tbdsn|default:''}>">
         <input type="hidden" name="op" value="<{$op|default:''}>">
-        <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SAVE}></button>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i> <{$smarty.const._TAD_SAVE}></button>
     </div>
 
 </form>
+</div>

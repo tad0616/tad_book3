@@ -32,3 +32,6 @@ define('_MA_TADBOOK3_ADD_BOOK', 'Add Book');
 define('_MA_TADBOOK3_CATE_FORM', 'Edit category');
 define('_MA_TADBOOK3_ALL_OPEN', 'All');
 define('_MA_TADBOOK3_NO_BOOKS', 'No books under this category.');
+define('_MA_TADBOOK3_ALL_BOOKS', 'All Books');
+define('_MA_TADBOOK3_DEL_CATE_DISABLED', 'Remove or move books in this category before deleting it.');
+define('_MA_TADBOOK3_TOTAL_COUNT', '%d items');

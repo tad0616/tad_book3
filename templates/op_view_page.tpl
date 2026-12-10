@@ -17,32 +17,31 @@
 
 <{else}>
 
-    <div class="row" style="background-image: url('images/relink_bg.gif'); padding: 10px 0px;">
-        <div class="col-sm-4 text-start">
+    <nav class="tb3-reader-nav" aria-label="Chapter Navigation Top">
+        <div class="tb3-nav-prev">
             <{$p|default:''}>
         </div>
-        <div class="col-sm-4 text-center">
+        <div>
             <span id="select_hint" class="visually-hidden">選擇後會自動跳轉頁面</span>
             <select aria-describedby="select_hint" onChange="window.location.href='page.php?tbsn=<{$tbsn|default:''}>&tbdsn='+this.value" class="form-select" title="請選擇文件，選擇後會自動跳轉頁面" aria-label="Select Document">
                 <{$doc_select|default:''}>
             </select>
         </div>
-        <div class="col-sm-4 text-end">
+        <div class="tb3-nav-next">
             <{$n|default:''}>
         </div>
-    </div>
+    </nav>
 
 
-    <div class="row page">
-        <div class="col-sm-12">
-            <div class="page_title">
-                <{if $book_title|default:false}>
-                    <a href="index.php?op=list_docs&tbsn=<{$tbsn|default:''}>"><{$book_title|default:''|escape}></a>
-                <{else}>
-                    <a href="index.php?op=list_docs&tbsn=<{$tbsn|default:''}>"><{$tbsn|default:''}></a>
-                <{/if}>
-            </div>
-            <div class="page_content">
+    <article class="tb3-reader-paper">
+        <div class="tb3-reader-header">
+            <{if $book_title|default:false}>
+                <a href="index.php?op=list_docs&tbsn=<{$tbsn|default:''}>"><i class="fa fa-book" aria-hidden="true"></i> <{$book_title|default:''|escape}></a>
+            <{else}>
+                <a href="index.php?op=list_docs&tbsn=<{$tbsn|default:''}>"><i class="fa fa-book" aria-hidden="true"></i> <{$tbsn|default:''}></a>
+            <{/if}>
+        </div>
+        <div class="page_content">
                 <{if $doc_sort_level|default:false}>
                     <h<{$doc_sort_level|default:''}>>
                         <{$doc_sort_main|default:''|escape}>
@@ -91,42 +90,39 @@
                     <{/if}>
                 <{/if}>
                 <{$content|default:''}>
-            </div>
         </div>
-    </div>
+    </article>
 
-    <div class="row" style="background-image: url(images/relink_bg.gif); padding: 10px 0px;">
-        <div class="col-sm-4 text-start">
+    <nav class="tb3-reader-nav tb3-reader-nav-bottom" aria-label="Chapter Navigation Bottom">
+        <div class="tb3-nav-prev">
             <{$p|default:''}>
         </div>
-        <div class="col-sm-4 text-center">
+        <div>
             <span id="select_hint2" class="visually-hidden">選擇後會自動跳轉頁面</span>
             <select aria-describedby="select_hint2" onChange="window.location.href='page.php?tbsn=<{$tbsn|default:''}>&tbdsn='+this.value" class="form-select" title="請選擇文件，選擇後會自動跳轉頁面" aria-label="Select Document">
                 <{$doc_select|default:''}>
             </select>
         </div>
-        <div class="col-sm-4 text-end">
+        <div class="tb3-nav-next">
             <{$n|default:''}>
         </div>
-    </div>
+    </nav>
 
-    <br>
-
-    <div class="row">
-        <div class="col-sm-6" style="text-align:left;vertical-align:bottom;">
+    <div class="tb3-reader-footer">
+        <div class="tb3-toolbar-actions">
             <a href="https://www.addtoany.com/add_to/printfriendly?linkurl=<{$xoops_url}>%2Fmodules%2Ftad_book3%2Fhtml.php%3Ftbdsn%3D<{$tbdsn|default:''}>&amp;linkname="
-                target="_blank" rel="noopener noreferrer">
+                target="_blank" rel="noopener noreferrer" class="btn btn-sm tb3-btn-subtle">
                 <i class="fa fa-file-pdf" aria-hidden="true"></i><span class="visually-hidden">（另開新視窗）</span>
-                <{$smarty.const._MD_TADBOOK3_DL_HTML}> &
+                <{$smarty.const._MD_TADBOOK3_DL_HTML}> &amp;
                 <{$smarty.const._MD_TADBOOK3_DL_PDF}>
             </a>
 
-            <a href="<{$xoops_url}>/modules/tad_book3/markdown.php?tbdsn=<{$tbdsn|default:''}>">
+            <a href="<{$xoops_url}>/modules/tad_book3/markdown.php?tbdsn=<{$tbdsn|default:''}>" class="btn btn-sm tb3-btn-subtle">
                 <i class="fa fa-github-alt" aria-hidden="true"></i>
                 <{$smarty.const._MD_TADBOOK3_DL_MARKDOWN}>
             </a>
         </div>
-        <div class="col-sm-6" style="text-align:right;vertical-align:bottom;">
+        <div>
             <{if $use_social_tools|default:false}>
                 <{$push_url|default:''}>
             <{/if}>

@@ -1,4 +1,5 @@
-<h3 class="my"><{$smarty.const._MA_TADBOOK3_CATE_FORM}></h3>
+<div class="tb3-form-panel">
+<h2 class="tb3-admin-title mb-4"><{$smarty.const._MA_TADBOOK3_CATE_FORM}></h2>
 
 <form action="main.php" method="post" id="myForm" enctype="multipart/form-data">
     <{$token|default:''}>
@@ -30,10 +31,12 @@
         </div>
     </div>
 
-    <div class="bar">
+    <div class="tb3-form-actions">
         <input type="hidden" name="tbcsn" value="<{$tbcsn|default:''}>">
         <input type="hidden" name="op" value="<{$next_op|default:''}>">
-        <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SAVE}></button>
+        <a href="main.php" class="btn btn-outline-dark"><{$smarty.const._CANCEL}></a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i> <{$smarty.const._TAD_SAVE}></button>
     </div>
 
 </form>
+</div>

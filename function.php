@@ -496,7 +496,7 @@ function tad_book3_form($tbsn = '', $tbcsn = '')
         $select->addOptionArray($memberHandler->getUserList($criteria));
         $user_menu = $select->render();
     } else {
-        $user_menu = "<textarea name='author_str' class='form-control'>" . htmlspecialchars(implode(',', $author_arr), ENT_QUOTES, 'UTF-8') . "</textarea>
+        $user_menu = "<textarea id='author' name='author_str' class='form-control'>" . htmlspecialchars(implode(',', $author_arr), ENT_QUOTES, 'UTF-8') . "</textarea>
     <div>user uid, ex:\"1,27,103\"</div>";
     }
 

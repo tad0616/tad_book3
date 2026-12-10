@@ -33,7 +33,7 @@
             <caption class="visually-hidden"><{$group_name|default:''|escape}></caption>
             <tbody>
                 <tr>
-                    <th class="c" rowspan=4><{$smarty.const._MD_TADBOOK3_VIEWER}></th>
+                    <th scope="col" class="c" rowspan=4><{$smarty.const._MD_TADBOOK3_VIEWER}></th>
                     <{foreach from=$level key=category item=category_docs}>
                         <{if $category%2}>
                             <{assign var='bgcolor' value='#fff'}>
@@ -87,7 +87,7 @@
                 </tr>
                 <{foreach from=$users key=uid item=user}>
                     <tr>
-                        <td class="text-nowrap"><{$user.name|escape}></td>
+                        <th scope="row" class="text-nowrap fw-normal"><{$user.name|escape}></th>
                         <{foreach from=$level key=category item=category_docs}>
                             <{if $category%2}>
                                 <{assign var='bgcolor' value='#fff'}>

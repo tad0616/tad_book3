@@ -30,3 +30,6 @@ define('_MA_TADBOOK3_ADD_BOOK', '新增書籍');
 define('_MA_TADBOOK3_CATE_FORM', '編輯分類');
 define('_MA_TADBOOK3_ALL_OPEN', '全部開放');
 define('_MA_TADBOOK3_NO_BOOKS', '此分類下沒有任何書籍');
+define('_MA_TADBOOK3_ALL_BOOKS', '所有書籍');
+define('_MA_TADBOOK3_DEL_CATE_DISABLED', '此分類下仍有書籍，請先移出或刪除書籍後再刪除分類');
+define('_MA_TADBOOK3_TOTAL_COUNT', '共 %d 筆');
