@@ -55,7 +55,7 @@ if (!function_exists('block_get_book_content')) {
     function block_get_book_content($tbsn)
     {
         global $xoopsDB;
-        $sql = 'SELECT `tbdsn`, `tbsn`, `category`, `page`, `paragraph`, `sort`, `title`, `content`, `from_tbdsn`, `read_group` FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn`=? AND `enable`=1 ORDER BY `category`, `page`, `paragraph`, `sort`';
+        $sql = 'SELECT `tbdsn`, `tbsn`, `category`, `page`, `paragraph`, `sort`, `title`, (`content` != \'\') AS `content`, `from_tbdsn`, `read_group` FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn`=? AND `enable`=1 ORDER BY `category`, `page`, `paragraph`, `sort`';
         $result = Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
         $father_sn = $old_sn = $old_level = 0;
@@ -98,16 +98,16 @@ if (!function_exists('block_category')) {
     function block_category($tbdsn, $category = '', $page = '', $paragraph = '', $sort = '')
     {
         if (!empty($sort)) {
-            $main = "{$category}-${page}-{$paragraph}-{$sort}";
+            $main = "{$category}-{$page}-{$paragraph}-{$sort}";
             $level = 4;
         } elseif (!empty($paragraph)) {
-            $main = "{$category}-${page}-{$paragraph}";
+            $main = "{$category}-{$page}-{$paragraph}";
             $level = 3;
-            $all['fsn']["{$category}-${page}-{$paragraph}"] = $tbdsn;
+            $all['fsn']["{$category}-{$page}-{$paragraph}"] = $tbdsn;
         } elseif (!empty($page)) {
-            $main = "{$category}-${page}";
+            $main = "{$category}-{$page}";
             $level = 2;
-            $all['fsn']["{$category}-${page}"] = $tbdsn;
+            $all['fsn']["{$category}-{$page}"] = $tbdsn;
         } elseif (!empty($category)) {
             $main = "{$category}.";
             $level = 1;

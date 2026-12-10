@@ -9,6 +9,60 @@ use XoopsModules\Tadtools\Utility;
  */
 class Tools
 {
+    /**
+     * 富文本儲存前淨化（非模組管理員的共同編輯者使用）
+     * XOOPS 2.7.x 用 HTMLPurifier（放行 YouTube／Vimeo 嵌入、class 與常用 style）；
+     * 找不到 HTMLPurifier（如 2.5.x）時改用 Xmf\FilterInput 白名單，會移除 iframe 與 style。
+     */
+    public static function purify($html = '')
+    {
+        static $purifier = null;
+        $html = (string) $html;
+        if ('' === $html) {
+            return '';
+        }
+
+        if (null === $purifier) {
+            if (!class_exists('HTMLPurifier')) {
+                foreach ([
+                    XOOPS_TRUST_PATH . '/vendor/ezyang/htmlpurifier/library/HTMLPurifier.auto.php',
+                    XOOPS_TRUST_PATH . '/modules/protector/library/HTMLPurifier.auto.php',
+                ] as $file) {
+                    if (is_file($file)) {
+                        require_once $file;
+                        break;
+                    }
+                }
+            }
+            if (class_exists('HTMLPurifier')) {
+                $config = \HTMLPurifier_Config::createDefault();
+                $config->set('Core.Encoding', 'UTF-8');
+                $config->set('Cache.DefinitionImpl', null);
+                $config->set('Attr.AllowedFrameTargets', ['_blank']);
+                $config->set('Attr.EnableID', true);
+                $config->set('HTML.SafeIframe', true);
+                $config->set('URI.SafeIframeRegexp', '%^(https?:)?//(www\.youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/video/)%');
+                $purifier = new \HTMLPurifier($config);
+            } else {
+                $purifier = false;
+            }
+        }
+
+        if ($purifier) {
+            return $purifier->purify($html);
+        }
+
+        if (class_exists('\Xmf\FilterInput')) {
+            $tags = ['p', 'br', 'hr', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'span', 'div', 'a', 'img', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'code', 'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'];
+            $attrs = ['href', 'src', 'alt', 'title', 'class', 'target', 'rel', 'width', 'height', 'colspan', 'rowspan', 'scope', 'id'];
+
+            return \Xmf\FilterInput::getInstance($tags, $attrs, 0, 0, 1)->process($html);
+        }
+
+        // 兩者都沒有時全部跳脫，寧可顯示原始碼也不存入未過濾的 HTML
+        return htmlspecialchars($html, ENT_QUOTES, 'UTF-8');
+    }
+
 
     //判斷本文是否允許該用戶之所屬群組觀看
     public static function chk_power($book_enable_group = '', $page_enable_group = '')
@@ -140,38 +194,54 @@ class Tools
         return $all;
     }
 
-//檢查有無底下文章
+//檢查有無底下文章（回傳同一章／節／段底下其他文章數）
+    //每本書只查詢一次章節編號並在記憶體計數，避免目錄每篇文章各查一次（N+1）
     public static function have_sub($tbsn = 0, $category = 0, $page = 0, $paragraph = 0, $sort = 0)
     {
-        global $xoopsDB;
         if (!empty($sort)) {
             return 0;
         }
 
-        $and_category = $category ? "AND `category` = ?" : '';
-        $and_page = $page ? "AND `page` = ?" : '';
-        $and_paragraph = $paragraph ? "AND `paragraph` = ?" : '';
+        $map = self::sub_count_map((int) $tbsn);
+        $key = self::sub_count_key($category, $page, $paragraph);
 
-        $sql = 'SELECT COUNT(*)
-                FROM `' . $xoopsDB->prefix('tad_book3_docs') . '`
-                WHERE `tbsn` = ? ' . $and_category . ' ' . $and_page . ' ' . $and_paragraph;
+        return ($map[$key] ?? 0) - 1;
+    }
 
-        $params = [(int) $tbsn];
-        if ($category) {
-            $params[] = (int) $category;
+    //建立某書各章節組合的文章數（未指定的層級以 * 表示，與原本「該層為 0 時不篩選」相同）
+    private static function sub_count_map(int $tbsn): array
+    {
+        global $xoopsDB;
+        static $maps = [];
+        if (isset($maps[$tbsn])) {
+            return $maps[$tbsn];
         }
-        if ($page) {
-            $params[] = (int) $page;
-        }
-        if ($paragraph) {
-            $params[] = (int) $paragraph;
-        }
-        $result = Utility::query($sql, str_repeat('i', count($params)), $params) or Utility::web_error($sql, __FILE__, __LINE__);
 
-        list($count) = $xoopsDB->fetchRow($result);
-        $count--;
+        $sql = 'SELECT `category`, `page`, `paragraph` FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn` = ?';
+        $result = Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-        return $count;
+        $map = [];
+        while (list($category, $page, $paragraph) = $xoopsDB->fetchRow($result)) {
+            // 每篇文章計入它符合的各種組合；某層本身為 0 時兩種寫法相同，以鍵去重避免重複計數
+            $keys = [];
+            foreach ([(int) $category, 0] as $c) {
+                foreach ([(int) $page, 0] as $p) {
+                    foreach ([(int) $paragraph, 0] as $q) {
+                        $keys[self::sub_count_key($c, $p, $q)] = true;
+                    }
+                }
+            }
+            foreach (array_keys($keys) as $key) {
+                $map[$key] = ($map[$key] ?? 0) + 1;
+            }
+        }
+
+        return $maps[$tbsn] = $map;
+    }
+
+    private static function sub_count_key($category, $page, $paragraph): string
+    {
+        return ($category ? (int) $category : '*') . '|' . ($page ? (int) $page : '*') . '|' . ($paragraph ? (int) $paragraph : '*');
     }
 
     //book陰影

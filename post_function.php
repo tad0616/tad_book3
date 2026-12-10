@@ -5,6 +5,7 @@ use XoopsModules\Tadtools\My97DatePicker;
 use XoopsModules\Tadtools\TadDataCenter;
 use XoopsModules\Tadtools\TadUpFiles;
 use XoopsModules\Tadtools\Utility;
+use XoopsModules\Tad_book3\Tools;
 
 require __DIR__ . '/vendor/autoload.php';
 
@@ -21,8 +22,13 @@ function tad_book3_docs_form($tbdsn = '', $tbsn = '')
         $tad_book3_adm = false;
     }
 
-    //抓取預設值
-    $tbsn = !isset($DBV['tbsn']) ? $tbsn : $DBV['tbsn'];
+    //抓取預設值：編輯既有文章時（連結只帶 tbdsn），先由文章取得所屬書籍再判斷權限
+    if (!empty($tbdsn)) {
+        $doc_tbsn = (int) (get_tad_book3_docs($tbdsn)['tbsn'] ?? 0);
+        if ($doc_tbsn) {
+            $tbsn = $doc_tbsn;
+        }
+    }
 
     $book = get_tad_book3($tbsn);
     if (!$tad_book3_adm) {
@@ -97,8 +103,9 @@ function tad_book3_docs_form($tbdsn = '', $tbsn = '')
     $TadUpFilesPic = new TadUpFiles("tad_book3", "/$tbsn/$uid");
     $TadUpFilesPic->set_col('pic', $tbdsn);
     $upform_pic = '';
-    if (empty($xoopsModuleConfig['ffmpeg_path']) || !file_exists($xoopsModuleConfig['ffmpeg_path'])) {
-        $upform_pic = $TadUpFilesPic->upform(true, 'video_thumb', 1, true, '.jpg,.png');
+    //找不到可用的 ffmpeg／ffprobe 時才讓使用者自行上傳截圖
+    if ('' === tad_book3_ffprobe_path($xoopsModuleConfig['ffmpeg_path'] ?? '')) {
+        $upform_pic = $TadUpFilesPic->upform(true, 'video_thumb', 1, true, '.jpg,.jpeg,.png,.gif,.webp');
     }
     $xoopsTpl->assign('upform_pic', $upform_pic);
 
@@ -133,6 +140,10 @@ function insert_tad_book3_docs()
 
     $title      = (string) ($_POST['title'] ?? '');
     $content    = (string) ($_POST['content'] ?? '');
+    //非模組管理員儲存時先淨化 HTML，再做無障礙修正（順序相反會把修正加上的屬性濾掉）
+    if (!$tad_book3_adm) {
+        $content = Tools::purify($content);
+    }
     $content    = AccessibilityFixer::of($content);
     $from_tbdsn = (int) ($_POST['from_tbdsn'] ?? 0);
 
@@ -163,34 +174,7 @@ function insert_tad_book3_docs()
     $tbdsn = $xoopsDB->getInsertId();
     update_view_date($tbdsn, (array) ($_POST['read_group_date'] ?? []), (array) ($_POST['video_group_date'] ?? []));
 
-    $TadUpFilesMp4 = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-    $TadUpFilesMp4->set_col('mp4', $tbdsn);
-    $TadUpFilesMp4->upload_file('video', null, null, null, $title, true, true);
-
-    $TadUpFilesVtt = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-    $TadUpFilesVtt->set_col('vtt', $tbdsn);
-    $TadUpFilesVtt->upload_file('video_vtt', null, null, null, $title, true, true);
-
-    if (empty($xoopsModuleConfig['ffmpeg_path']) || !file_exists($xoopsModuleConfig['ffmpeg_path'])) {
-        $TadUpFilesPic = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-        $TadUpFilesPic->set_col('pic', $tbdsn);
-        $TadUpFilesPic->upload_file('video_thumb', 1920, 480, null, $title, true, false);
-    } elseif ($mp4_path = $TadUpFilesMp4->get_pic_file('file', 'dir', '', true)) {
-        // 建立物件
-        $ffmpeg = FFMpeg\FFMpeg::create(array(
-            'ffmpeg.binaries' => $xoopsModuleConfig['ffmpeg_path'],
-            'ffprobe.binaries' => dirname($xoopsModuleConfig['ffmpeg_path']) . '/ffprobe.exe',
-            'timeout' => 3600, // 底層進程的時間上限
-            'ffmpeg.threads' => 12, // FFMpeg 應該使用的線程數
-        ));
-
-        // 開啟影片
-        $video = $ffmpeg->open($mp4_path);
-        // 擷取第N秒的話格，並存檔
-        $video
-            ->frame(FFMpeg\Coordinate\TimeCode::fromSeconds(10))
-            ->save(XOOPS_ROOT_PATH . "/uploads/tad_book3/{$tbsn}/{$uid}/image/{$tbdsn}.jpg");
-    }
+    tad_book3_upload_media($tbsn, $uid, $tbdsn, $title);
     return $tbdsn;
 }
 
@@ -203,6 +187,10 @@ function update_tad_book3_docs($tbdsn = '')
 
     $title      = (string) ($_POST['title'] ?? '');
     $content    = (string) ($_POST['content'] ?? '');
+    //非模組管理員儲存時先淨化 HTML，再做無障礙修正（順序相反會把修正加上的屬性濾掉）
+    if (!$tad_book3_adm) {
+        $content = Tools::purify($content);
+    }
     $content    = AccessibilityFixer::of($content);
     $from_tbdsn = (int) ($_POST['from_tbdsn'] ?? 0);
 
@@ -243,34 +231,7 @@ function update_tad_book3_docs($tbdsn = '')
     }
 
     $uid           = $xoopsUser ? $xoopsUser->uid() : 0;
-    $TadUpFilesMp4 = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-    $TadUpFilesMp4->set_col('mp4', $tbdsn);
-    $TadUpFilesMp4->upload_file('video', null, null, null, $title, true, true);
-
-    $TadUpFilesVtt = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-    $TadUpFilesVtt->set_col('vtt', $tbdsn);
-    $TadUpFilesVtt->upload_file('video_vtt', null, null, null, $title, true, true);
-
-    if (empty($xoopsModuleConfig['ffmpeg_path']) || !file_exists($xoopsModuleConfig['ffmpeg_path'])) {
-        $TadUpFilesPic = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-        $TadUpFilesPic->set_col('pic', $tbdsn);
-        $TadUpFilesPic->upload_file('video_thumb', 1920, 480, null, $title, true, false);
-    } elseif ($mp4_path = $TadUpFilesMp4->get_pic_file('file', 'dir', '', true)) {
-        // 建立物件
-        $ffmpeg = FFMpeg\FFMpeg::create(array(
-            'ffmpeg.binaries' => $xoopsModuleConfig['ffmpeg_path'],
-            'ffprobe.binaries' => dirname($xoopsModuleConfig['ffmpeg_path']) . '/ffprobe.exe',
-            'timeout' => 3600, // 底層進程的時間上限
-            'ffmpeg.threads' => 12, // FFMpeg 應該使用的線程數
-        ));
-
-        // 開啟影片
-        $video = $ffmpeg->open($mp4_path);
-        // 擷取第N秒的話格，並存檔
-        $video
-            ->frame(FFMpeg\Coordinate\TimeCode::fromSeconds(10))
-            ->save(XOOPS_ROOT_PATH . "/uploads/tad_book3/{$tbsn}/{$uid}/image/{$tbdsn}.jpg");
-    }
+    tad_book3_upload_media($tbsn, $uid, $tbdsn, $title);
 
     return $tbdsn;
 }
@@ -452,4 +413,88 @@ function check_update_child($tbsn, $category, $page, $paragraph, $category_old, 
 
         }
     }
+}
+
+//上傳影片、字幕與截圖：模組層限定副檔名（TadUpFiles 再依副檔名檢查 MIME）
+function tad_book3_upload_media($tbsn, $uid, $tbdsn, $title)
+{
+    global $xoopsModuleConfig;
+
+    $TadUpFilesMp4 = new TadUpFiles('tad_book3', "/$tbsn/$uid");
+    $TadUpFilesMp4->set_col('mp4', $tbdsn);
+    $TadUpFilesMp4->upload_file('video', null, null, null, $title, true, true, 'file_name', 'mp4');
+
+    //字幕須為 .vtt 且內容以 WEBVTT 開頭，否則不收
+    if (tad_book3_valid_vtt_upload('video_vtt')) {
+        $TadUpFilesVtt = new TadUpFiles('tad_book3', "/$tbsn/$uid");
+        $TadUpFilesVtt->set_col('vtt', $tbdsn);
+        $TadUpFilesVtt->upload_file('video_vtt', null, null, null, $title, true, true, 'file_name', 'vtt');
+    }
+
+    $ffmpeg_path  = (string) ($xoopsModuleConfig['ffmpeg_path'] ?? '');
+    $ffprobe_path = tad_book3_ffprobe_path($ffmpeg_path);
+    if ('' === $ffprobe_path) {
+        $TadUpFilesPic = new TadUpFiles('tad_book3', "/$tbsn/$uid");
+        $TadUpFilesPic->set_col('pic', $tbdsn);
+        $TadUpFilesPic->upload_file('video_thumb', 1920, 480, null, $title, true, false, 'file_name', 'jpg;jpeg;png;gif;webp');
+    } elseif ($mp4_path = $TadUpFilesMp4->get_pic_file('file', 'dir', '', true)) {
+        //以 ffmpeg 擷取第 10 秒畫面當截圖，失敗時略過，不中斷存檔
+        try {
+            $ffmpeg = FFMpeg\FFMpeg::create([
+                'ffmpeg.binaries'  => $ffmpeg_path,
+                'ffprobe.binaries' => $ffprobe_path,
+                'timeout'          => 3600,
+                'ffmpeg.threads'   => 12,
+            ]);
+            $video = $ffmpeg->open($mp4_path);
+            $video
+                ->frame(FFMpeg\Coordinate\TimeCode::fromSeconds(10))
+                ->save(XOOPS_ROOT_PATH . "/uploads/tad_book3/{$tbsn}/{$uid}/image/{$tbdsn}.jpg");
+        } catch (\Throwable $e) {
+            // 截圖失敗不影響文章儲存
+        }
+    }
+}
+
+//依作業系統找出 ffmpeg 同目錄的 ffprobe，找不到或不可執行時回傳空字串
+function tad_book3_ffprobe_path($ffmpeg_path)
+{
+    $ffmpeg_path = (string) $ffmpeg_path;
+    if ('' === $ffmpeg_path || !is_file($ffmpeg_path)) {
+        return '';
+    }
+    $is_windows = 'Windows' === PHP_OS_FAMILY;
+    $ffprobe    = dirname($ffmpeg_path) . '/ffprobe' . ($is_windows ? '.exe' : '');
+    if (!is_file($ffprobe) || (!$is_windows && !is_executable($ffprobe))) {
+        return '';
+    }
+
+    return $ffprobe;
+}
+
+//檢查字幕上傳：有上傳且每個檔案都是 .vtt、內容以 WEBVTT 開頭才回傳 true（沒有上傳回傳 false，不需處理）
+function tad_book3_valid_vtt_upload($name)
+{
+    if (empty($_FILES[$name]['name'])) {
+        return false;
+    }
+    $names = (array) $_FILES[$name]['name'];
+    $tmps  = (array) $_FILES[$name]['tmp_name'];
+    $has   = false;
+    foreach ($names as $i => $file_name) {
+        if ('' === (string) $file_name) {
+            continue;
+        }
+        $tmp = (string) ($tmps[$i] ?? '');
+        if ('vtt' !== strtolower(pathinfo((string) $file_name, PATHINFO_EXTENSION)) || '' === $tmp || !is_uploaded_file($tmp)) {
+            return false;
+        }
+        $head = (string) file_get_contents($tmp, false, null, 0, 16);
+        if (0 !== strpos(ltrim($head, "\xEF\xBB\xBF"), 'WEBVTT')) {
+            return false;
+        }
+        $has = true;
+    }
+
+    return $has;
 }

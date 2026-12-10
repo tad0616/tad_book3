@@ -47,6 +47,11 @@ function tadbook3_search($queryarray, $andor, $limit, $offset, $userid)
         if (!empty($myrow['passwd']) || !Tools::chk_power($myrow['book_read_group'] ?? '', $myrow['doc_read_group'] ?? '')) {
             continue;
         }
+        //群組可閱讀起始日期未到的文章也不列出
+        $start_ts = Tools::get_start_ts($myrow['tbdsn'], 'read', $myrow['doc_read_group'] ?? '');
+        if ($start_ts && $start_ts > time()) {
+            continue;
+        }
         if ($skipped < (int) $offset) {
             $skipped++;
             continue;

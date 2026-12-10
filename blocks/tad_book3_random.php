@@ -15,14 +15,37 @@ function tad_book3_random($options)
     $block = [];
 
     $options = array_pad((array) $options, 2, '');
-    $sql = 'SELECT `tbsn`, `title`, `counter`, `pic_name`, `read_group`, `passwd` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `enable`=1 ORDER BY RAND() LIMIT 0, ?';
-    $result = Utility::query($sql, 'i', [(int) ($options[0] ?: 5)]) or Utility::web_error($sql, __FILE__, __LINE__);
+    $limit = max(1, (int) ($options[0] ?: 5));
+
+    //先只取判斷權限所需的欄位，在 PHP 端過濾後隨機挑選，避免 ORDER BY RAND() 對整張表排序
+    $sql = 'SELECT `tbsn`, `read_group`, `passwd` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `enable`=1';
+    $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+    $ok_tbsn = [];
+    while (list($tbsn, $read_group, $passwd) = $xoopsDB->fetchRow($result)) {
+        if (empty($passwd) && Tools::chk_power($read_group ?? '')) {
+            $ok_tbsn[] = (int) $tbsn;
+        }
+    }
+    if (empty($ok_tbsn)) {
+        return $block;
+    }
+    shuffle($ok_tbsn);
+    $ok_tbsn = array_slice($ok_tbsn, 0, $limit);
+
+    $sql = 'SELECT `tbsn`, `title`, `counter`, `pic_name` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `tbsn` IN (' . implode(',', array_fill(0, count($ok_tbsn), '?')) . ')';
+    $result = Utility::query($sql, str_repeat('i', count($ok_tbsn)), $ok_tbsn) or Utility::web_error($sql, __FILE__, __LINE__);
+    $rows = [];
+    while (list($tbsn, $title, $counter, $pic_name) = $xoopsDB->fetchRow($result)) {
+        $rows[(int) $tbsn] = [$tbsn, $title, $counter, $pic_name];
+    }
 
     $i = 0;
-    while (list($tbsn, $title, $counter, $pic_name, $read_group, $passwd) = $xoopsDB->fetchRow($result)) {
-        if (!empty($passwd) || !Tools::chk_power($read_group ?? '')) {
+    //依隨機順序輸出
+    foreach ($ok_tbsn as $sn) {
+        if (!isset($rows[$sn])) {
             continue;
         }
+        [$tbsn, $title, $counter, $pic_name] = $rows[$sn];
 
         $pic = (empty($pic_name)) ? XOOPS_URL . '/modules/tad_book3/images/blank.png' : XOOPS_URL . "/uploads/tad_book3/{$pic_name}";
 

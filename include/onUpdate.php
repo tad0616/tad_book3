@@ -37,6 +37,8 @@ function xoops_module_update_tad_book3(&$module, $old_version)
     if (Update::chk_uid()) {
         Update::go_update_uid();
     }
+    //5.1：InnoDB／utf8mb4、放大計數欄位、補索引（可重複執行）
+    Update::go_update_51();
     Update::chk_tad_book3_block();
 
     $old_fckeditor = XOOPS_ROOT_PATH . '/modules/tad_book3/fckeditor';

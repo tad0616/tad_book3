@@ -787,7 +787,7 @@ class PclZip
                 }
                 if (isset($v_options[PCLZIP_OPT_ADD_PATH])) {
                     // ----- Check for '/' in last path char
-                    if ((mb_strlen($v_path) > 0) && ('/' !== mb_substr($v_path, -1))) {
+                    if ((strlen($v_path) > 0) && ('/' !== substr($v_path, -1))) {
                         $v_path .= '/';
                     }
                     $v_path .= $v_options[PCLZIP_OPT_ADD_PATH];
@@ -951,7 +951,7 @@ class PclZip
                 }
                 if (isset($v_options[PCLZIP_OPT_ADD_PATH])) {
                     // ----- Check for '/' in last path char
-                    if ((mb_strlen($v_path) > 0) && ('/' !== mb_substr($v_path, -1))) {
+                    if ((strlen($v_path) > 0) && ('/' !== substr($v_path, -1))) {
                         $v_path .= '/';
                     }
                     $v_path .= $v_options[PCLZIP_OPT_ADD_PATH];
@@ -1845,7 +1845,7 @@ class PclZip
         // ----- Get 'memory_limit' configuration value
         $v_memory_limit = ini_get('memory_limit');
         $v_memory_limit = trim($v_memory_limit);
-        $last = mb_strtolower(mb_substr($v_memory_limit, -1));
+        $last = strtolower(substr($v_memory_limit, -1));
 
         if ('g' === $last) {
             //$v_memory_limit = $v_memory_limit*1024*1024*1024;
@@ -2564,7 +2564,7 @@ class PclZip
         $p_header['compression'] = 0;
         $p_header['crc'] = 0;
         $p_header['compressed_size'] = 0;
-        $p_header['filename_len'] = mb_strlen($p_filename);
+        $p_header['filename_len'] = strlen($p_filename);
         $p_header['extra_len'] = 0;
         $p_header['disk'] = 0;
         $p_header['internal'] = 0;
@@ -2592,7 +2592,7 @@ class PclZip
         // ----- Look for virtual file
         elseif ('virtual_file' === $p_filedescr['type']) {
             $p_header['external'] = 0x00000000;
-            $p_header['size'] = mb_strlen($p_filedescr['content']);
+            $p_header['size'] = strlen($p_filedescr['content']);
         }
 
         // ----- Look for filetime
@@ -2606,7 +2606,7 @@ class PclZip
 
         // ------ Look for file comment
         if (isset($p_filedescr['comment'])) {
-            $p_header['comment_len'] = mb_strlen($p_filedescr['comment']);
+            $p_header['comment_len'] = strlen($p_filedescr['comment']);
             $p_header['comment'] = $p_filedescr['comment'];
         } else {
             $p_header['comment_len'] = 0;
@@ -2643,7 +2643,7 @@ class PclZip
         }
 
         // ----- Check the path length
-        if (mb_strlen($p_header['stored_filename']) > 0xFF) {
+        if (strlen($p_header['stored_filename']) > 0xFF) {
             $p_header['status'] = 'filename_too_long';
         }
 
@@ -2693,7 +2693,7 @@ class PclZip
                         $v_content = @gzdeflate($v_content);
 
                         // ----- Set header parameters
-                        $p_header['compressed_size'] = mb_strlen($v_content);
+                        $p_header['compressed_size'] = strlen($v_content);
                         $p_header['compression'] = 8;
                     }
 
@@ -2729,7 +2729,7 @@ class PclZip
                     $v_content = @gzdeflate($v_content);
 
                     // ----- Set header parameters
-                    $p_header['compressed_size'] = mb_strlen($v_content);
+                    $p_header['compressed_size'] = strlen($v_content);
                     $p_header['compression'] = 8;
                 }
 
@@ -2747,7 +2747,7 @@ class PclZip
             // ----- Look for a directory
             elseif ('folder' === $p_filedescr['type']) {
                 // ----- Look for directory last '/'
-                if ('/' !== @mb_substr($p_header['stored_filename'], -1)) {
+                if ('/' !== @substr($p_header['stored_filename'], -1)) {
                     $p_header['stored_filename'] .= '/';
                 }
 
@@ -2960,19 +2960,19 @@ class PclZip
             }
             // ----- Look for partial path remove
             elseif ('' != $p_remove_dir) {
-                if ('/' !== mb_substr($p_remove_dir, -1)) {
+                if ('/' !== substr($p_remove_dir, -1)) {
                     $p_remove_dir .= '/';
                 }
 
-                if (('./' === mb_substr($p_filename, 0, 2))
-                    || ('./' === mb_substr($p_remove_dir, 0, 2))) {
-                    if (('./' === mb_substr($p_filename, 0, 2))
-                        && ('./' !== mb_substr($p_remove_dir, 0, 2))) {
+                if (('./' === substr($p_filename, 0, 2))
+                    || ('./' === substr($p_remove_dir, 0, 2))) {
+                    if (('./' === substr($p_filename, 0, 2))
+                        && ('./' !== substr($p_remove_dir, 0, 2))) {
                         $p_remove_dir = './' . $p_remove_dir;
                     }
-                    if (('./' !== mb_substr($p_filename, 0, 2))
-                        && ('./' === mb_substr($p_remove_dir, 0, 2))) {
-                        $p_remove_dir = mb_substr($p_remove_dir, 2);
+                    if (('./' !== substr($p_filename, 0, 2))
+                        && ('./' === substr($p_remove_dir, 0, 2))) {
+                        $p_remove_dir = substr($p_remove_dir, 2);
                     }
                 }
 
@@ -2984,9 +2984,9 @@ class PclZip
                     if (2 == $v_compare) {
                         $v_stored_filename = '';
                     } else {
-                        $v_stored_filename = mb_substr(
+                        $v_stored_filename = substr(
                             $v_stored_filename,
-                            mb_strlen($p_remove_dir)
+                            strlen($p_remove_dir)
                         );
                     }
                 }
@@ -2997,7 +2997,7 @@ class PclZip
 
             // ----- Look for path to add
             if ('' != $p_add_dir) {
-                if ('/' === mb_substr($p_add_dir, -1)) {
+                if ('/' === substr($p_add_dir, -1)) {
                     $v_stored_filename = $p_add_dir . $v_stored_filename;
                 } else {
                     $v_stored_filename = $p_add_dir . '/' . $v_stored_filename;
@@ -3045,7 +3045,7 @@ class PclZip
             $p_header['crc'],
             $p_header['compressed_size'],
             $p_header['size'],
-            mb_strlen($p_header['stored_filename']),
+            strlen($p_header['stored_filename']),
             $p_header['extra_len']
         );
 
@@ -3053,8 +3053,8 @@ class PclZip
         fwrite($this->zip_fd, $v_binary_data, 30);
 
         // ----- Write the variable fields
-        if (0 != mb_strlen($p_header['stored_filename'])) {
-            fwrite($this->zip_fd, $p_header['stored_filename'], mb_strlen($p_header['stored_filename']));
+        if (0 != strlen($p_header['stored_filename'])) {
+            fwrite($this->zip_fd, $p_header['stored_filename'], strlen($p_header['stored_filename']));
         }
         if (0 != $p_header['extra_len']) {
             fwrite($this->zip_fd, $p_header['extra'], $p_header['extra_len']);
@@ -3098,7 +3098,7 @@ class PclZip
             $p_header['crc'],
             $p_header['compressed_size'],
             $p_header['size'],
-            mb_strlen($p_header['stored_filename']),
+            strlen($p_header['stored_filename']),
             $p_header['extra_len'],
             $p_header['comment_len'],
             $p_header['disk'],
@@ -3111,8 +3111,8 @@ class PclZip
         fwrite($this->zip_fd, $v_binary_data, 46);
 
         // ----- Write the variable fields
-        if (0 != mb_strlen($p_header['stored_filename'])) {
-            fwrite($this->zip_fd, $p_header['stored_filename'], mb_strlen($p_header['stored_filename']));
+        if (0 != strlen($p_header['stored_filename'])) {
+            fwrite($this->zip_fd, $p_header['stored_filename'], strlen($p_header['stored_filename']));
         }
         if (0 != $p_header['extra_len']) {
             fwrite($this->zip_fd, $p_header['extra'], $p_header['extra_len']);
@@ -3147,15 +3147,15 @@ class PclZip
             $p_nb_entries,
             $p_size,
             $p_offset,
-            mb_strlen($p_comment)
+            strlen($p_comment)
         );
 
         // ----- Write the 22 bytes of the header in the zip file
         fwrite($this->zip_fd, $v_binary_data, 22);
 
         // ----- Write the variable fields
-        if (0 != mb_strlen($p_comment)) {
-            fwrite($this->zip_fd, $p_comment, mb_strlen($p_comment));
+        if (0 != strlen($p_comment)) {
+            fwrite($this->zip_fd, $p_comment, strlen($p_comment));
         }
 
         // ----- Return
@@ -3304,25 +3304,25 @@ class PclZip
 
         // ----- Check the path
         if (('' == $p_path)
-            || (('/' !== mb_substr($p_path, 0, 1))
-                && ('../' !== mb_substr($p_path, 0, 3))
-                && (':/' !== mb_substr($p_path, 1, 2)))) {
+            || (('/' !== substr($p_path, 0, 1))
+                && ('../' !== substr($p_path, 0, 3))
+                && (':/' !== substr($p_path, 1, 2)))) {
             $p_path = './' . $p_path;
         }
 
         // ----- Reduce the path last (and duplicated) '/'
         if (('./' !== $p_path) && ('/' !== $p_path)) {
             // ----- Look for the path end '/'
-            while ('/' === mb_substr($p_path, -1)) {
-                $p_path = mb_substr($p_path, 0, mb_strlen($p_path) - 1);
+            while ('/' === substr($p_path, -1)) {
+                $p_path = substr($p_path, 0, strlen($p_path) - 1);
             }
         }
 
         // ----- Look for path to remove format (should end by /)
-        if (('' != $p_remove_path) && ('/' !== mb_substr($p_remove_path, -1))) {
+        if (('' != $p_remove_path) && ('/' !== substr($p_remove_path, -1))) {
             $p_remove_path .= '/';
         }
-        $p_remove_path_size = mb_strlen($p_remove_path);
+        $p_remove_path_size = strlen($p_remove_path);
 
         // ----- Open the zip file
         if (1 != ($v_result = $this->privOpenFd('rb'))) {
@@ -3386,10 +3386,10 @@ class PclZip
                 // ----- Look if the filename is in the list
                 for ($j = 0; ($j < count($p_options[PCLZIP_OPT_BY_NAME])) && (!$v_extract); $j++) {
                     // ----- Look for a directory
-                    if ('/' === mb_substr($p_options[PCLZIP_OPT_BY_NAME][$j], -1)) {
+                    if ('/' === substr($p_options[PCLZIP_OPT_BY_NAME][$j], -1)) {
                         // ----- Look if the directory is in the filename path
-                        if ((mb_strlen($v_header['stored_filename']) > mb_strlen($p_options[PCLZIP_OPT_BY_NAME][$j]))
-                            && (mb_substr($v_header['stored_filename'], 0, mb_strlen($p_options[PCLZIP_OPT_BY_NAME][$j])) == $p_options[PCLZIP_OPT_BY_NAME][$j])) {
+                        if ((strlen($v_header['stored_filename']) > strlen($p_options[PCLZIP_OPT_BY_NAME][$j]))
+                            && (substr($v_header['stored_filename'], 0, strlen($p_options[PCLZIP_OPT_BY_NAME][$j])) == $p_options[PCLZIP_OPT_BY_NAME][$j])) {
                             $v_extract = true;
                         }
                     }
@@ -3667,10 +3667,10 @@ class PclZip
                 return $v_result;
             }
 
-            $p_remove_path_size = mb_strlen($p_remove_path);
-            if (mb_substr($p_entry['filename'], 0, $p_remove_path_size) == $p_remove_path) {
+            $p_remove_path_size = strlen($p_remove_path);
+            if (substr($p_entry['filename'], 0, $p_remove_path_size) == $p_remove_path) {
                 // ----- Remove the path
-                $p_entry['filename'] = mb_substr($p_entry['filename'], $p_remove_path_size);
+                $p_entry['filename'] = substr($p_entry['filename'], $p_remove_path_size);
             }
         }
 
@@ -3796,9 +3796,9 @@ class PclZip
 
             // ----- Check the directory availability and create it if necessary
             else {
-                if ((($p_entry['external'] & 0x00000010) == 0x00000010) || ('/' === mb_substr($p_entry['filename'], -1))) {
+                if ((($p_entry['external'] & 0x00000010) == 0x00000010) || ('/' === substr($p_entry['filename'], -1))) {
                     $v_dir_to_check = $p_entry['filename'];
-                } elseif (!mb_strstr($p_entry['filename'], '/')) {
+                } elseif (!strstr($p_entry['filename'], '/')) {
                     $v_dir_to_check = '';
                 } else {
                     $v_dir_to_check = dirname($p_entry['filename']);
@@ -4263,12 +4263,12 @@ class PclZip
         $v_binary_data = fread($this->zip_fd, 26);
 
         // ----- Look for invalid block size
-        if (26 != mb_strlen($v_binary_data)) {
+        if (26 != strlen($v_binary_data)) {
             $p_header['filename'] = '';
             $p_header['status'] = 'invalid_header';
 
             // ----- Error log
-            self::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid block size : ' . mb_strlen($v_binary_data));
+            self::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid block size : ' . strlen($v_binary_data));
 
             // ----- Return
             return self::errorCode();
@@ -4359,12 +4359,12 @@ class PclZip
         $v_binary_data = fread($this->zip_fd, 42);
 
         // ----- Look for invalid block size
-        if (42 != mb_strlen($v_binary_data)) {
+        if (42 != strlen($v_binary_data)) {
             $p_header['filename'] = '';
             $p_header['status'] = 'invalid_header';
 
             // ----- Error log
-            self::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid block size : ' . mb_strlen($v_binary_data));
+            self::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid block size : ' . strlen($v_binary_data));
 
             // ----- Return
             return self::errorCode();
@@ -4423,7 +4423,7 @@ class PclZip
         $p_header['status'] = 'ok';
 
         // ----- Look if it is a directory
-        if ('/' === mb_substr($p_header['filename'], -1)) {
+        if ('/' === substr($p_header['filename'], -1)) {
             //$p_header['external'] = 0x41FF0010;
             $p_header['external'] = 0x00000010;
         }
@@ -4572,9 +4572,9 @@ class PclZip
         $v_binary_data = fread($this->zip_fd, 18);
 
         // ----- Look for invalid block size
-        if (18 != mb_strlen($v_binary_data)) {
+        if (18 != strlen($v_binary_data)) {
             // ----- Error log
-            self::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid End of Central Dir Record size : ' . mb_strlen($v_binary_data));
+            self::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid End of Central Dir Record size : ' . strlen($v_binary_data));
 
             // ----- Return
             return self::errorCode();
@@ -4694,10 +4694,10 @@ class PclZip
                 // ----- Look if the filename is in the list
                 for ($j = 0; ($j < count($p_options[PCLZIP_OPT_BY_NAME])) && (!$v_found); $j++) {
                     // ----- Look for a directory
-                    if ('/' === mb_substr($p_options[PCLZIP_OPT_BY_NAME][$j], -1)) {
+                    if ('/' === substr($p_options[PCLZIP_OPT_BY_NAME][$j], -1)) {
                         // ----- Look if the directory is in the filename path
-                        if ((mb_strlen($v_header_list[$v_nb_extracted]['stored_filename']) > mb_strlen($p_options[PCLZIP_OPT_BY_NAME][$j]))
-                            && (mb_substr($v_header_list[$v_nb_extracted]['stored_filename'], 0, mb_strlen($p_options[PCLZIP_OPT_BY_NAME][$j])) == $p_options[PCLZIP_OPT_BY_NAME][$j])) {
+                        if ((strlen($v_header_list[$v_nb_extracted]['stored_filename']) > strlen($p_options[PCLZIP_OPT_BY_NAME][$j]))
+                            && (substr($v_header_list[$v_nb_extracted]['stored_filename'], 0, strlen($p_options[PCLZIP_OPT_BY_NAME][$j])) == $p_options[PCLZIP_OPT_BY_NAME][$j])) {
                             $v_found = true;
                         } elseif ((0x00000010 == ($v_header_list[$v_nb_extracted]['external'] & 0x00000010)) /* Indicates a folder */
                             && ($v_header_list[$v_nb_extracted]['stored_filename'] . '/' == $p_options[PCLZIP_OPT_BY_NAME][$j])) {
@@ -4930,8 +4930,8 @@ class PclZip
         $v_result = 1;
 
         // ----- Remove the final '/'
-        if (($p_is_dir) && ('/' === mb_substr($p_dir, -1))) {
-            $p_dir = mb_substr($p_dir, 0, mb_strlen($p_dir) - 1);
+        if (($p_is_dir) && ('/' === substr($p_dir, -1))) {
+            $p_dir = substr($p_dir, 0, strlen($p_dir) - 1);
         }
 
         // ----- Check the directory availability
@@ -5390,12 +5390,12 @@ function PclZipUtilPathInclusion($p_dir, $p_path)
 
     // ----- Look for path beginning by ./
     if (('.' === $p_dir)
-        || ((mb_strlen($p_dir) >= 2) && ('./' === mb_substr($p_dir, 0, 2)))) {
-        $p_dir = PclZipUtilTranslateWinPath(getcwd(), false) . '/' . mb_substr($p_dir, 1);
+        || ((strlen($p_dir) >= 2) && ('./' === substr($p_dir, 0, 2)))) {
+        $p_dir = PclZipUtilTranslateWinPath(getcwd(), false) . '/' . substr($p_dir, 1);
     }
     if (('.' === $p_path)
-        || ((mb_strlen($p_path) >= 2) && ('./' === mb_substr($p_path, 0, 2)))) {
-        $p_path = PclZipUtilTranslateWinPath(getcwd(), false) . '/' . mb_substr($p_path, 1);
+        || ((strlen($p_path) >= 2) && ('./' === substr($p_path, 0, 2)))) {
+        $p_path = PclZipUtilTranslateWinPath(getcwd(), false) . '/' . substr($p_path, 1);
     }
 
     // ----- Explode dir and path by directory separator
@@ -5547,7 +5547,7 @@ function PclZipUtilOptionText($p_option)
 {
     $v_list = get_defined_constants();
     for (reset($v_list); $v_key = key($v_list); next($v_list)) {
-        $v_prefix = mb_substr($v_key, 0, 10);
+        $v_prefix = substr($v_key, 0, 10);
         if ((('PCLZIP_OPT' === $v_prefix)
             || ('PCLZIP_CB_' === $v_prefix)
             || ('PCLZIP_ATT' === $v_prefix))
@@ -5575,13 +5575,13 @@ function PclZipUtilOptionText($p_option)
 // --------------------------------------------------------------------------------
 function PclZipUtilTranslateWinPath($p_path, $p_remove_disk_letter = true)
 {
-    if (mb_stristr(php_uname(), 'windows')) {
+    if (stristr(php_uname(), 'windows')) {
         // ----- Look for potential disk letter
-        if (($p_remove_disk_letter) && (false !== ($v_position = mb_strpos($p_path, ':')))) {
-            $p_path = mb_substr($p_path, $v_position + 1);
+        if (($p_remove_disk_letter) && (false !== ($v_position = strpos($p_path, ':')))) {
+            $p_path = substr($p_path, $v_position + 1);
         }
         // ----- Change potential windows directory separator
-        if ((mb_strpos($p_path, '\\') > 0) || ('\\' === mb_substr($p_path, 0, 1))) {
+        if ((strpos($p_path, '\\') > 0) || ('\\' === substr($p_path, 0, 1))) {
             $p_path = strtr($p_path, '\\', '/');
         }
     }

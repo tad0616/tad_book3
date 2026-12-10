@@ -183,3 +183,13 @@ div.CPbigTitle{
 /* menu */
 
 .txtchangelog { height:21.875rem; overflow:auto;}
+
+/* 鍵盤焦點可見（WCAG 2.4.7／2.4.13） */
+.table a:focus-visible,
+.ztree a:focus-visible,
+.ztree li:focus-visible,
+.btn:focus-visible {
+  outline: 3px solid #1a1a1a !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #fff;
+}

@@ -68,10 +68,22 @@
         <div class="col-md-3">
             <label for="passwd"><{$smarty.const._MD_TADBOOK3_PASSWD}></label>
 
-            <input type="password" name="passwd" id="passwd" class="form-control" value="<{$passwd|default:''|escape}>" autocomplete="new-password">
+            <input type="password" name="passwd" id="passwd" class="form-control" value="" autocomplete="new-password"<{if $has_passwd|default:false}> aria-describedby="passwd_help"<{/if}>>
+            <{if $has_passwd|default:false}>
+                <div id="passwd_help" class="form-text"><{$smarty.const._MD_TADBOOK3_PASSWD_KEEP}></div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="remove_passwd" id="remove_passwd" value="1">
+                    <label class="form-check-label" for="remove_passwd"><{$smarty.const._MD_TADBOOK3_PASSWD_REMOVE}></label>
+                </div>
+            <{/if}>
+
+            <div class="mt-2">
+                <label for="book_sort"><{$smarty.const._MD_TADBOOK3_SORT}></label>
+                <input type="number" name="sort" id="book_sort" class="form-control" min="0" step="1" value="<{$sort|default:0|escape}>" aria-describedby="book_sort_help">
+                <div id="book_sort_help" class="form-text"><{$smarty.const._MD_TADBOOK3_SORT_HELP}></div>
+            </div>
 
             <div class="bar">
-                <input type="hidden" name="sort"  value="<{$sort|default:''}>">
                 <input type="hidden" name="tbsn" value="<{$tbsn|default:''}>">
                 <input type="hidden" name="op" value="<{$op|default:''}>">
                 <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SAVE}></button>

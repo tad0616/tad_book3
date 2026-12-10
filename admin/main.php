@@ -201,15 +201,21 @@ function list_tad_book3($tbcsn = '')
     $result  = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
     $i       = 0;
     $books   = [];
+    $cates   = [];
     while (false !== ($data = $xoopsDB->fetchArray($result))) {
-        $books[$i]         = $data;
-        $books[$i]['cate'] = get_tad_book3_cate($data['tbcsn']);
+        $books[$i] = $data;
+        //同一分類只查詢一次
+        if (!array_key_exists($data['tbcsn'], $cates)) {
+            $cates[$data['tbcsn']] = get_tad_book3_cate($data['tbcsn']);
+        }
+        $books[$i]['cate'] = $cates[$data['tbcsn']];
         $uid_name          = [];
         $author_arr        = explode(',', $data['author']);
         foreach ($author_arr as $uid) {
             $uidname    = \XoopsUser::getUnameFromId($uid, 1);
             $uidname    = (empty($uidname)) ? XoopsUser::getUnameFromId($uid, 0) : $uidname;
-            $uid_name[] = $uidname;
+            //核心回傳的名稱已跳脫，還原後交給模板 |escape，避免顯示 &amp;quot; 之類的字
+            $uid_name[] = html_entity_decode((string) $uidname, ENT_QUOTES, 'UTF-8');
         }
         $books[$i]['author']       = implode(' , ', $uid_name);
         $books[$i]['read_groups']  = Utility::txt_to_group_name($data['read_group'], _MD_TADBOOK3_ALL_OPEN);

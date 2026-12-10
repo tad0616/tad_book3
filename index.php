@@ -165,7 +165,7 @@ function import_form($tbsn = '')
         $select->addOptionArray($memberHandler->getUserList($criteria));
         $user_menu = $select->render();
     } else {
-        $user_menu = "<textarea name='author_str' style='width:100%;'>$author</textarea>
+        $user_menu = "<textarea name='author_str' style='width:100%;'>" . htmlspecialchars(implode(',', $author_arr), ENT_QUOTES, 'UTF-8') . "</textarea>
     <div>user uid, ex:\"1,27,103\"</div>";
     }
 
@@ -449,7 +449,7 @@ function tad_book3_export($tbsn = '')
     $zip_name = XOOPS_ROOT_PATH . '/uploads/tad_book3/' . $zip_file;
 
     require_once __DIR__ . '/class/pclzip.lib.php';
-    $zipfile = new PclZip($zip_name);
+    $zipfile = new \XoopsModules\Tad_book3\PclZip($zip_name);
     $v_list  = $zipfile->create($import_dir, PCLZIP_OPT_REMOVE_PATH, XOOPS_ROOT_PATH . '/uploads/tad_book3');
 
     if (0 == $v_list) {

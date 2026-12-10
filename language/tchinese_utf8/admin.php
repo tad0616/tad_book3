@@ -5,6 +5,7 @@ xoops_loadLanguage('main', 'tadtools');
 define('_MA_TADBOOK3_NEW_PCSN', '在左邊分類下新增分類：');
 define('_MA_INPUT_BOOK_FORM', '編輯書籍');
 define('_MA_TADBOOK3_SORT', '排序');
+define('_MA_TADBOOK3_SORT_HELP', '數字越小排越前面，也可在分類樹直接拖曳排序');
 define('_MA_TADBOOK3_TITLE', '書名');
 define('_MA_TADBOOK3_AUTHOR', '可編寫人');
 define('_MA_TADBOOK3_READ_GROUP', '可閱讀群組');

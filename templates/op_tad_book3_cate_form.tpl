@@ -20,10 +20,18 @@
         </div>
     </div>
 
+    <div class="row mb-3">
+        <label class="col-sm-2 col-form-label text-md-end" for="cate_sort">
+            <{$smarty.const._MA_TADBOOK3_SORT}>
+        </label>
+        <div class="col-sm-3">
+            <input type="number" name="sort" id="cate_sort" class="form-control" min="0" step="1" value="<{$sort|default:0|escape}>" aria-describedby="cate_sort_help">
+            <div id="cate_sort_help" class="form-text"><{$smarty.const._MA_TADBOOK3_SORT_HELP}></div>
+        </div>
+    </div>
 
     <div class="bar">
         <input type="hidden" name="tbcsn" value="<{$tbcsn|default:''}>">
-        <input type="hidden" name="sort" value="<{$sort|default:''}>">
         <input type="hidden" name="op" value="<{$next_op|default:''}>">
         <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SAVE}></button>
     </div>

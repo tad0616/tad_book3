@@ -5,6 +5,7 @@ xoops_loadLanguage('main', 'tadtools');
 define('_MA_TADBOOK3_NEW_PCSN', 'Create a new sub-category from the category on left side:');
 define('_MA_INPUT_BOOK_FORM', 'Edit Book');
 define('_MA_TADBOOK3_SORT', 'Sort');
+define('_MA_TADBOOK3_SORT_HELP', 'Smaller numbers come first. You can also drag to reorder in the category tree.');
 define('_MA_TADBOOK3_TITLE', 'Title');
 define('_MA_TADBOOK3_AUTHOR', 'Author');
 define('_MA_TADBOOK3_READ_GROUP', 'Readable');

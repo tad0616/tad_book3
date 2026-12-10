@@ -80,6 +80,10 @@ function view_page($tbdsn = '')
     }
 
     $needpasswd = tad_book3_passwd_ok($tbsn, $book['passwd']) ? 0 : 1;
+    //尚未通過書籍密碼時，內文不得進入模板或 og:description，也不載入影片
+    if ($needpasswd) {
+        $content = '';
+    }
 
     $doc_select = doc_select($tbsn, $tbdsn);
     $near_docs  = near_docs($tbsn, $tbdsn);
@@ -115,9 +119,10 @@ function view_page($tbdsn = '')
     $xoopsTpl->assign('video_group_txt', Utility::txt_to_group_name($book['video_group'], '', _MD_TADBOOK3_AND_SYMBOL));
     $xoopsTpl->assign('use_social_tools', $xoopsModuleConfig['use_social_tools']);
 
-    $xoopsTpl->assign('fb_title', $title);
-    $xoopsTpl->assign('fb_description', mb_substr(strip_tags($content), 0, 150));
-    $xoopsTpl->assign('xoops_pagetitle', $title);
+    //佈景直接輸出這三個變數（<title>、og 標籤），須先跳脫
+    $xoopsTpl->assign('fb_title', htmlspecialchars((string) $title, ENT_QUOTES, 'UTF-8'));
+    $xoopsTpl->assign('fb_description', htmlspecialchars(mb_substr(strip_tags((string) $content), 0, 150), ENT_QUOTES, 'UTF-8', false));
+    $xoopsTpl->assign('xoops_pagetitle', htmlspecialchars((string) $title, ENT_QUOTES, 'UTF-8'));
 
     $now_uid = $xoopsUser ? $xoopsUser->uid() : 0;
     $xoopsTpl->assign('now_uid', $now_uid);
@@ -125,7 +130,7 @@ function view_page($tbdsn = '')
     $TadUpFilesMp4 = new TadUpFiles("tad_book3", "/$tbsn/$uid");
     $TadUpFilesMp4->set_col('mp4', $tbdsn);
     $mp4_path = $TadUpFilesMp4->get_pic_file('file', 'url', '', true);
-    if ($mp4_path) {
+    if ($mp4_path && !$needpasswd) {
         $TadUpFilesPic = new TadUpFiles("tad_book3", "/$tbsn/$uid");
         $TadUpFilesPic->set_col('pic', $tbdsn);
         $video_thumb = $TadUpFilesPic->get_pic_file('images', 'url');
@@ -191,11 +196,11 @@ function view_log($tbsn = '')
             if (!$group) {
                 continue;
             }
-            $group_name = $group->name();
+            $group_name = $group->name('n');
             $users_uid  = $member_handler->getUsersByGroup($group_id);
             foreach ($users_uid as $uid) {
                 $user = $member_handler->getUser($uid);
-                $group_users[$group_name][$uid]['name'] = $user ? $user->name() : '';
+                $group_users[$group_name][$uid]['name'] = $user ? $user->name('n') : '';
                 $group_users[$group_name][$uid]['log']  = $logs[$group_name][$uid]  = get_user_logs($tbsn, $uid);
             }
 
@@ -212,7 +217,7 @@ function view_log($tbsn = '')
         foreach ($group_uids as $uid => $log) {
             foreach ($log as $tbdsn => $time) {
                 $tbdsn_log[$tbdsn][$group_name][$uid] = $time;
-                $uids_times[$uid] += (int) $time;
+                $uids_times[$uid] = ($uids_times[$uid] ?? 0) + (int) $time;
             }
         }
     }
@@ -254,6 +259,13 @@ function view_log($tbsn = '')
 
         $count1[$category]        = ($count1[$category] ?? 0) + 1;
         $count2[$category][$page] = ($count2[$category][$page] ?? 0) + 1;
+    }
+
+    //每個群組、每一章都要有陣列，避免模板 count() 收到 null（PHP 8 會拋出 TypeError）
+    foreach (array_keys($group_users) as $group_name) {
+        foreach (array_keys($level) as $category) {
+            $category_log[$group_name][$category] = $category_log[$group_name][$category] ?? [];
+        }
     }
 
     rsort($uids_times);

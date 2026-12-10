@@ -238,4 +238,126 @@ class Update
         return true;
     }
 
+    //資料表目前的引擎與字元集（只查目前資料庫）
+    private static function tableStatus($table)
+    {
+        global $xoopsDB;
+        $sql = "SELECT `ENGINE`, `TABLE_COLLATION` FROM `information_schema`.`TABLES` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = " . $xoopsDB->quoteString($table);
+        $result = $xoopsDB->queryF($sql);
+        $row = $result ? $xoopsDB->fetchArray($result) : false;
+
+        return $row ?: [];
+    }
+
+    //欄位型別（小寫，如 smallint unsigned、text），欄位不存在回傳空字串
+    private static function columnType($table, $column)
+    {
+        global $xoopsDB;
+        $sql = "SELECT `COLUMN_TYPE` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = " . $xoopsDB->quoteString($table) . ' AND `COLUMN_NAME` = ' . $xoopsDB->quoteString($column);
+        $result = $xoopsDB->queryF($sql);
+        $row = $result ? $xoopsDB->fetchRow($result) : false;
+
+        return $row ? strtolower((string) $row[0]) : '';
+    }
+
+    private static function indexExists($table, $index)
+    {
+        global $xoopsDB;
+        $result = $xoopsDB->queryF("SHOW INDEX FROM `{$table}` WHERE `Key_name` = " . $xoopsDB->quoteString($index));
+
+        return $result && $xoopsDB->fetchArray($result);
+    }
+
+    /**
+     * 5.1 資料表調整：改 InnoDB／utf8mb4、放大易溢位的計數與編號欄位、
+     * 長文欄位改 MEDIUMTEXT、依實際查詢補索引並移除重複索引。
+     * 每一步都先檢查現況再執行，可重複呼叫。
+     */
+    public static function go_update_51()
+    {
+        global $xoopsDB;
+        $tables = ['tad_book3', 'tad_book3_cate', 'tad_book3_docs', 'tad_book3_files_center', 'tad_book3_data_center'];
+
+        foreach ($tables as $name) {
+            $table = $xoopsDB->prefix($name);
+            $status = self::tableStatus($table);
+            if (empty($status)) {
+                continue;
+            }
+            if ('innodb' !== strtolower((string) $status['ENGINE'])) {
+                $sql = "ALTER TABLE `{$table}` ENGINE=InnoDB ROW_FORMAT=DYNAMIC";
+                $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+            }
+            if (0 !== strpos(strtolower((string) $status['TABLE_COLLATION']), 'utf8mb4')) {
+                $sql = "ALTER TABLE `{$table}` CONVERT TO CHARACTER SET utf8mb4";
+                $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+            }
+        }
+
+        //欄位調整：[資料表, 欄位, 已符合時的型別開頭, 新定義]
+        $columns = [
+            ['tad_book3', 'counter', 'int unsigned', "`counter` INT UNSIGNED NOT NULL DEFAULT 0"],
+            ['tad_book3', 'description', 'mediumtext', "`description` MEDIUMTEXT NOT NULL"],
+            ['tad_book3_cate', 'description', 'mediumtext', "`description` MEDIUMTEXT NOT NULL"],
+            ['tad_book3_docs', 'count', 'int unsigned', "`count` INT UNSIGNED NOT NULL DEFAULT 0"],
+            ['tad_book3_docs', 'content', 'mediumtext', "`content` MEDIUMTEXT NOT NULL"],
+            ['tad_book3_files_center', 'files_sn', 'int unsigned', "`files_sn` INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '檔案流水號'"],
+            ['tad_book3_files_center', 'col_sn', 'int unsigned', "`col_sn` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '欄位編號'"],
+            ['tad_book3_files_center', 'description', 'mediumtext', "`description` MEDIUMTEXT NOT NULL COMMENT '檔案說明'"],
+            ['tad_book3_data_center', 'data_value', 'mediumtext', "`data_value` MEDIUMTEXT NOT NULL COMMENT '儲存值'"],
+        ];
+        foreach ($columns as $column) {
+            list($name, $col, $ok_type, $definition) = $column;
+            $table = $xoopsDB->prefix($name);
+            $type = self::columnType($table, $col);
+            if ('' === $type || 0 === strpos($type, $ok_type)) {
+                continue;
+            }
+            //負數計數（舊版為有號欄位）先歸零，避免轉成無號時失敗
+            if ('count' === $col) {
+                $xoopsDB->queryF("UPDATE `{$table}` SET `count` = 0 WHERE `count` < 0");
+            }
+            $sql = "ALTER TABLE `{$table}` MODIFY {$definition}";
+            $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+        }
+
+        //移除重複或用不到的索引
+        $drops = [
+            ['tad_book3_docs', 'book_sn'],
+            ['tad_book3_docs', 'category'],
+        ];
+        foreach ($drops as $drop) {
+            list($name, $index) = $drop;
+            $table = $xoopsDB->prefix($name);
+            if (self::indexExists($table, $index)) {
+                $sql = "ALTER TABLE `{$table}` DROP INDEX `{$index}`";
+                $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+            }
+        }
+
+        //依前後台實際查詢補索引
+        $indexes = [
+            ['tad_book3', 'tbcsn_enable_sort', '(`tbcsn`, `enable`, `sort`)'],
+            ['tad_book3', 'enable_sort', '(`enable`, `sort`)'],
+            ['tad_book3_cate', 'of_tbsn_sort', '(`of_tbsn`, `sort`)'],
+            ['tad_book3_docs', 'tbsn_cpps', '(`tbsn`, `category`, `page`, `paragraph`, `sort`)'],
+            ['tad_book3_files_center', 'col_name_sn', '(`col_name`(32), `col_sn`, `sort`)'],
+        ];
+        foreach ($indexes as $index) {
+            list($name, $key, $cols) = $index;
+            $table = $xoopsDB->prefix($name);
+            if (!self::indexExists($table, $key)) {
+                $sql = "ALTER TABLE `{$table}` ADD INDEX `{$key}` {$cols}";
+                $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+            }
+        }
+        //舊的單欄 tbcsn 索引已被複合索引涵蓋
+        $table = $xoopsDB->prefix('tad_book3');
+        if (self::indexExists($table, 'tbcsn') && self::indexExists($table, 'tbcsn_enable_sort')) {
+            $xoopsDB->queryF("ALTER TABLE `{$table}` DROP INDEX `tbcsn`");
+        }
+
+        return true;
+    }
+
 }

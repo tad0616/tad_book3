@@ -15,7 +15,8 @@ $tbsn = Request::getInt('tbsn');
 $header = Request::getInt('header', 1);
 
 $book = get_tad_book3($tbsn);
-if (empty($book)) {
+//書籍層級的閱讀群組不符時，連書名也不輸出
+if (empty($book) || !Tools::chk_power($book['read_group'] ?? '')) {
     redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
 }
 

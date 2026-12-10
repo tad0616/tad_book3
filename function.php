@@ -41,7 +41,7 @@ function tad_book3_delete_confirm($func_name, $url, $var)
     $SweetAlert2->render($func_name, $parts['path'] ?? $url, $fields);
 }
 
-//目前使用者是否已通過該書籍的密碼檢查
+//目前使用者是否已通過該書籍的密碼檢查（session 存的是資料庫中的密碼值，密碼變更後自動失效）
 function tad_book3_passwd_ok($tbsn, $passwd)
 {
     if (empty($passwd)) {
@@ -49,6 +49,33 @@ function tad_book3_passwd_ok($tbsn, $passwd)
     }
 
     return isset($_SESSION['tad_book3_passwd'][$tbsn]) && hash_equals((string) $passwd, (string) $_SESSION['tad_book3_passwd'][$tbsn]);
+}
+
+//書籍密碼一律以雜湊儲存
+function tad_book3_passwd_hash($plain)
+{
+    return password_hash((string) $plain, PASSWORD_DEFAULT);
+}
+
+//比對書籍密碼；舊版明文密碼比對成功時回傳新雜湊，供呼叫端升級
+function tad_book3_passwd_verify($input, $stored, &$new_hash = null)
+{
+    $new_hash = null;
+    $input    = (string) $input;
+    $stored   = (string) $stored;
+    if ('' === $stored || '' === $input) {
+        return false;
+    }
+    if (!empty(password_get_info($stored)['algo'])) {
+        return password_verify($input, $stored);
+    }
+    if (hash_equals($stored, $input)) {
+        $new_hash = tad_book3_passwd_hash($input);
+
+        return true;
+    }
+
+    return false;
 }
 //以流水號取得某筆tad_book3_cate資料
 function get_tad_book3_cate($tbcsn = '')
@@ -74,6 +101,11 @@ function get_tad_book3_cate($tbcsn = '')
 function tad_book3_cate_count()
 {
     global $xoopsDB;
+    //同一次請求只查詢一次（後台列表每本書都會取分類資料）
+    static $cache = null;
+    if (null !== $cache) {
+        return $cache;
+    }
     $all    = [];
     $sql    = 'SELECT `tbcsn`, COUNT(*) FROM `' . $xoopsDB->prefix('tad_book3') . '` GROUP BY `tbcsn`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
@@ -82,7 +114,7 @@ function tad_book3_cate_count()
         $all[$tbcsn] = (int) ($count);
     }
 
-    return $all;
+    return $cache = $all;
 }
 
 //以流水號取得某筆tad_book3_docs資料
@@ -217,8 +249,9 @@ function list_docs($def_tbsn = '')
     $xoopsTpl->assign('push_url', Utility::push_url());
     $xoopsTpl->assign('book_content', sprintf(_MD_TADBOOK3_BOOK_CONTENT, $title));
 
-    $xoopsTpl->assign('xoops_pagetitle', $title);
-    $xoopsTpl->assign('fb_description', strip_tags($description));
+    //佈景直接輸出 <title> 與 og 標籤，須先跳脫
+    $xoopsTpl->assign('xoops_pagetitle', htmlspecialchars((string) $title, ENT_QUOTES, 'UTF-8'));
+    $xoopsTpl->assign('fb_description', htmlspecialchars(strip_tags((string) $description), ENT_QUOTES, 'UTF-8', false));
     // $xoopsTpl->assign('logo_img', $book['pic']);
     $xoopsTpl->assign('use_social_tools', $xoopsModuleConfig['use_social_tools']);
 
@@ -463,7 +496,7 @@ function tad_book3_form($tbsn = '', $tbcsn = '')
         $select->addOptionArray($memberHandler->getUserList($criteria));
         $user_menu = $select->render();
     } else {
-        $user_menu = "<textarea name='author_str' class='form-control'>" . htmlspecialchars($author, ENT_QUOTES, 'UTF-8') . "</textarea>
+        $user_menu = "<textarea name='author_str' class='form-control'>" . htmlspecialchars(implode(',', $author_arr), ENT_QUOTES, 'UTF-8') . "</textarea>
     <div>user uid, ex:\"1,27,103\"</div>";
     }
 
@@ -491,7 +524,8 @@ function tad_book3_form($tbsn = '', $tbcsn = '')
     $xoopsTpl->assign('group_menu', $group_menu);
     $xoopsTpl->assign('video_group_menu', $video_group_menu);
     $xoopsTpl->assign('enable', $enable);
-    $xoopsTpl->assign('passwd', $passwd);
+    //不把密碼（雜湊）送到表單，只告知是否已設定
+    $xoopsTpl->assign('has_passwd', '' !== (string) $passwd);
     $xoopsTpl->assign('op', $op);
     $xoopsTpl->assign('token', $GLOBALS['xoopsSecurity']->getTokenHTML());
     $xoopsTpl->assign('now_op', 'tad_book3_form');
@@ -522,6 +556,7 @@ function insert_tad_book3()
     $description = (string) ($_POST['description'] ?? '');
     $description = AccessibilityFixer::of($description);
     $passwd      = (string) ($_POST['passwd'] ?? '');
+    $passwd      = '' === $passwd ? '' : tad_book3_passwd_hash($passwd);
     $enable      = '1' === (string) ($_POST['enable'] ?? '1') ? '1' : '0';
     $pic_name    = '';
     $sort        = (int) ($_POST['sort'] ?? 0);
@@ -580,8 +615,8 @@ function update_tad_book3($tbsn = '')
 {
     global $xoopsDB, $tad_book3_adm;
     tad_book3_check_token();
+    $book = get_tad_book3($tbsn);
     if (!$tad_book3_adm) {
-        $book = get_tad_book3($tbsn);
         if (!chk_edit_power($book['author'] ?? '')) {
             header('location:index.php');
             exit;
@@ -600,8 +635,20 @@ function update_tad_book3($tbsn = '')
     }
     $title       = (string) ($_POST['title'] ?? '');
     $description = (string) ($_POST['description'] ?? '');
+    //共同編輯者（非模組管理員）儲存簡介時先淨化 HTML
+    if (!$tad_book3_adm) {
+        $description = Tools::purify($description);
+    }
     $description = AccessibilityFixer::of($description);
-    $passwd      = (string) ($_POST['passwd'] ?? '');
+    //密碼：勾選移除則清空；有輸入新密碼才更新；留空維持原密碼
+    $passwd = (string) ($_POST['passwd'] ?? '');
+    if (!empty($_POST['remove_passwd'])) {
+        $passwd = '';
+    } elseif ('' !== $passwd) {
+        $passwd = tad_book3_passwd_hash($passwd);
+    } else {
+        $passwd = (string) ($book['passwd'] ?? '');
+    }
     $enable      = '1' === (string) ($_POST['enable'] ?? '1') ? '1' : '0';
     $sort        = (int) ($_POST['sort'] ?? 0);
 
@@ -646,6 +693,13 @@ function mk_thumb($tbsn = '', $col_name = '', $width = 100)
 
     require_once XOOPS_ROOT_PATH . '/modules/tadtools/upload/class.upload.php';
 
+    //封面只收常見圖片：先檢查副檔名，處理時再由上傳類別檢查 MIME
+    $allowed_exts = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    $ext          = strtolower(pathinfo((string) ($_FILES[$col_name]['name'] ?? ''), PATHINFO_EXTENSION));
+    if (!in_array($ext, $allowed_exts, true) || empty($_FILES[$col_name]['tmp_name']) || !is_uploaded_file($_FILES[$col_name]['tmp_name'])) {
+        return;
+    }
+
     if (file_exists(_TADBOOK3_BOOK_DIR . "/book_{$tbsn}.png")) {
         unlink(_TADBOOK3_BOOK_DIR . "/book_{$tbsn}.png");
     }
@@ -653,6 +707,8 @@ function mk_thumb($tbsn = '', $col_name = '', $width = 100)
         unlink(_TADBOOK3_BOOK_DIR . "/fb_book_{$tbsn}.png");
     }
     $handle = new \Verot\Upload\Upload($_FILES[$col_name]);
+    $handle->allowed   = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    $handle->forbidden = [];
     if ($handle->uploaded) {
         $handle->file_new_name_body = "book_{$tbsn}";
         $handle->image_convert      = 'png';
@@ -695,11 +751,36 @@ function check_passwd($tbsn = '')
     $result = Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     list($passwd) = $xoopsDB->fetchRow($result);
-    if ('POST' === ($_SERVER['REQUEST_METHOD'] ?? '') && !empty($passwd) && hash_equals((string) $passwd, (string) ($_POST['passwd'] ?? ''))) {
-        $_SESSION['tad_book3_passwd'][(int) $tbsn] = $passwd;
+    $tbsn         = (int) $tbsn;
+    $back_url     = XOOPS_URL . "/modules/tad_book3/index.php?op=list_docs&tbsn={$tbsn}";
+
+    //同一個 session 對同一本書連續輸入錯誤 5 次，鎖定 10 分鐘
+    $max_fail  = 5;
+    $lock_secs = 600;
+    $fail      = $_SESSION['tad_book3_passwd_fail'][$tbsn] ?? ['count' => 0, 'time' => 0];
+    if ($fail['count'] >= $max_fail && time() - $fail['time'] < $lock_secs) {
+        redirect_header($back_url, 3, sprintf(_MD_TADBOOK3_PASSWD_LOCKED, (int) ceil(($lock_secs - (time() - $fail['time'])) / 60)));
     }
-    header('location:' . XOOPS_URL . "/modules/tad_book3/index.php?op=list_docs&tbsn=$tbsn");
-    exit;
+    if ($fail['count'] >= $max_fail) {
+        $fail = ['count' => 0, 'time' => 0];
+    }
+
+    $new_hash = null;
+    if (!empty($passwd) && tad_book3_passwd_verify($_POST['passwd'] ?? '', $passwd, $new_hash)) {
+        //舊版明文密碼驗證成功時，順便升級為雜湊
+        if ($new_hash) {
+            $sql = 'UPDATE `' . $xoopsDB->prefix('tad_book3') . '` SET `passwd` = ? WHERE `tbsn` = ?';
+            Utility::query($sql, 'si', [$new_hash, $tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+            $passwd = $new_hash;
+        }
+        $_SESSION['tad_book3_passwd'][$tbsn] = $passwd;
+        unset($_SESSION['tad_book3_passwd_fail'][$tbsn]);
+        header('location:' . $back_url);
+        exit;
+    }
+
+    $_SESSION['tad_book3_passwd_fail'][$tbsn] = ['count' => $fail['count'] + 1, 'time' => time()];
+    redirect_header($back_url, 3, _MD_TADBOOK3_PASSWD_WRONG);
 }
 
 //以流水號取得某筆tad_book3資料

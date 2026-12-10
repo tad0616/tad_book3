@@ -61,8 +61,8 @@ function tad_book3_content($options)
     $block['book_content'] = sprintf(_MB_TADBOOK3_BOOK_CONTENT, $title);
 
     if ($xoopsTpl) {
-        $xoopsTpl->assign('xoops_pagetitle', isset($title) ? $title : '');
-        $xoopsTpl->assign('fb_description', strip_tags(isset($description) ? $description : ''));
+        $xoopsTpl->assign('xoops_pagetitle', htmlspecialchars((string) ($title ?? ''), ENT_QUOTES, 'UTF-8'));
+        $xoopsTpl->assign('fb_description', htmlspecialchars(strip_tags((string) ($description ?? '')), ENT_QUOTES, 'UTF-8', false));
         // $xoopsTpl->assign('logo_img', $book['pic']);
     }
 
