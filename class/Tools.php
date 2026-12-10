@@ -95,6 +95,7 @@ class Tools
         $sql = 'SELECT `tbcsn`, `title` FROM `' . $xoopsDB->prefix('tad_book3_cate') . '` ORDER BY `sort`';
         $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
+        $main = [];
         while (list($tbcsn, $title) = $xoopsDB->fetchRow($result)) {
             $main[$tbcsn] = $title;
         }
@@ -155,7 +156,16 @@ class Tools
                 FROM `' . $xoopsDB->prefix('tad_book3_docs') . '`
                 WHERE `tbsn` = ? ' . $and_category . ' ' . $and_page . ' ' . $and_paragraph;
 
-        $params = array_filter([$tbsn, $category, $page, $paragraph]);
+        $params = [(int) $tbsn];
+        if ($category) {
+            $params[] = (int) $category;
+        }
+        if ($page) {
+            $params[] = (int) $page;
+        }
+        if ($paragraph) {
+            $params[] = (int) $paragraph;
+        }
         $result = Utility::query($sql, str_repeat('i', count($params)), $params) or Utility::web_error($sql, __FILE__, __LINE__);
 
         list($count) = $xoopsDB->fetchRow($result);
@@ -181,8 +191,7 @@ class Tools
         $pic_fb = (empty($books['pic_name'])) ? XOOPS_URL . '/modules/tad_book3/images/blank.png' : XOOPS_URL . "/uploads/tad_book3/fb_{$books['pic_name']}";
         $books['pic_fb'] = $pic_fb;
 
-        $description = isset($description) ? strip_tags($description) : '';
-        $books['description'] = $description;
+        $books['description'] = isset($books['description']) ? strip_tags((string) $books['description']) : '';
 
         return $books;
     }

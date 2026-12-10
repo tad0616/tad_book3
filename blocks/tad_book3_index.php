@@ -5,6 +5,10 @@ use XoopsModules\Tadtools\Utility;
 if (!class_exists('XoopsModules\Tadtools\Utility')) {
     require XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
 }
+use XoopsModules\Tad_book3\Tools;
+if (!class_exists('XoopsModules\Tad_book3\Tools')) {
+    require XOOPS_ROOT_PATH . '/modules/tad_book3/preloads/autoloader.php';
+}
 
 //區塊主函式 (會自動偵測目前閱讀的書籍，並秀出該書目錄)
 function tad_book3_index()
@@ -26,7 +30,17 @@ function tad_book3_index()
         return;
     }
 
+    $sql = 'SELECT `read_group`, `passwd` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `tbsn`=? AND `enable`=1';
+    $result = Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    $book_info = $xoopsDB->fetchArray($result);
+    if (false === $book_info || !empty($book_info['passwd']) || !Tools::chk_power($book_info['read_group'] ?? '')) {
+        return;
+    }
+
     $book = block_get_book_content($tbsn);
+    if (empty($book['title'])) {
+        return;
+    }
 
     $home['sn'] = 0;
     $home['title'] = _MB_TADBOOK3_BOOK_CONTENT;
@@ -41,12 +55,16 @@ if (!function_exists('block_get_book_content')) {
     function block_get_book_content($tbsn)
     {
         global $xoopsDB;
-        $sql = 'SELECT `tbdsn`, `tbsn`, `category`, `page`, `paragraph`, `sort`, `title`, `content`, `from_tbdsn` FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn`=? AND `enable`=1 ORDER BY `category`, `page`, `paragraph`, `sort`';
+        $sql = 'SELECT `tbdsn`, `tbsn`, `category`, `page`, `paragraph`, `sort`, `title`, `content`, `from_tbdsn`, `read_group` FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn`=? AND `enable`=1 ORDER BY `category`, `page`, `paragraph`, `sort`';
         $result = Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
         $father_sn = $old_sn = $old_level = 0;
         $fsn = [];
-        while (list($tbdsn, $tbsn, $category, $page, $paragraph, $sort, $title, $content, $from_tbdsn) = $xoopsDB->fetchRow($result)) {
+        $book = ['title' => [], 'father_sn' => [], 'url' => []];
+        while (list($tbdsn, $tbsn, $category, $page, $paragraph, $sort, $title, $content, $from_tbdsn, $read_group) = $xoopsDB->fetchRow($result)) {
+            if (!Tools::chk_power('', $read_group ?? '')) {
+                continue;
+            }
             $doc_sort = block_category($tbdsn, $category, $page, $paragraph, $sort);
 
             $father_sn = 0;

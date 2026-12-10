@@ -1,13 +1,11 @@
 <?php
-
+use XoopsModules\Tadtools\AccessibilityFixer;
 use XoopsModules\Tadtools\CkEditor;
-use XoopsModules\Tadtools\SweetAlert;
+use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\TadDataCenter;
 use XoopsModules\Tadtools\TreeTable;
 use XoopsModules\Tadtools\Utility;
-use XoopsModules\Tadtools\Wcag;
 use XoopsModules\Tad_book3\Tools;
-
 if (!class_exists('XoopsModules\Tad_book3\Tools')) {
     require XOOPS_ROOT_PATH . '/modules/tad_book3/preloads/autoloader.php';
 }
@@ -21,6 +19,37 @@ define('_TADBOOK3_BOOK_URL', XOOPS_URL . '/uploads/tad_book3');
 if (!isset($tad_book3_adm)) {
     $tad_book3_adm = isset($xoopsUser) && \is_object($xoopsUser) ? $xoopsUser->isAdmin() : false;
 }
+
+//狀態變更操作須以 POST 送出並通過 XOOPS 安全權杖驗證
+function tad_book3_check_token($clear_if_valid = true)
+{
+    if ('POST' !== ($_SERVER['REQUEST_METHOD'] ?? '') || !$GLOBALS['xoopsSecurity']->check($clear_if_valid)) {
+        redirect_header('index.php', 3, implode('<br>', $GLOBALS['xoopsSecurity']->getErrors()));
+    }
+}
+
+//刪除確認改以 POST 送出，權杖放在 POST body
+function tad_book3_delete_confirm($func_name, $url, $var)
+{
+    $SweetAlert2 = new SweetAlert2();
+    $SweetAlert2->setVar('method', 'post');
+    $parts = parse_url($url);
+    parse_str($parts['query'] ?? '', $fields);
+    unset($fields[$var]);
+    $fields['XOOPS_TOKEN_REQUEST'] = $GLOBALS['xoopsSecurity']->createToken();
+    $fields[] = $var;
+    $SweetAlert2->render($func_name, $parts['path'] ?? $url, $fields);
+}
+
+//目前使用者是否已通過該書籍的密碼檢查
+function tad_book3_passwd_ok($tbsn, $passwd)
+{
+    if (empty($passwd)) {
+        return true;
+    }
+
+    return isset($_SESSION['tad_book3_passwd'][$tbsn]) && hash_equals((string) $passwd, (string) $_SESSION['tad_book3_passwd'][$tbsn]);
+}
 //以流水號取得某筆tad_book3_cate資料
 function get_tad_book3_cate($tbcsn = '')
 {
@@ -32,7 +61,10 @@ function get_tad_book3_cate($tbcsn = '')
     $sql     = 'SELECT * FROM `' . $xoopsDB->prefix('tad_book3_cate') . '` WHERE `tbcsn`=?';
     $result  = Utility::query($sql, 'i', [$tbcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    $data          = $xoopsDB->fetchArray($result);
+    $data = $xoopsDB->fetchArray($result);
+    if (false === $data) {
+        return [];
+    }
     $data['count'] = isset($counter[$tbcsn]) ? $counter[$tbcsn] : 0;
 
     return $data;
@@ -99,9 +131,9 @@ function list_all_cate_book()
     }
     // // Utility::dd($cates);
     $xoopsTpl->assign('cates', $cates);
+    $xoopsTpl->assign('sort_token', $GLOBALS['xoopsSecurity']->createToken());
 
-    $SweetAlert = new SweetAlert();
-    $SweetAlert->render('delete_tad_book3_func', 'admin/main.php?op=delete_tad_book3&tbsn=', 'tbsn');
+    tad_book3_delete_confirm('delete_tad_book3_func', 'admin/main.php?op=delete_tad_book3&tbsn=', 'tbsn');
 }
 
 //列出某書資料
@@ -130,6 +162,9 @@ function list_docs($def_tbsn = '')
     $result = Utility::query($sql, 'is', [$def_tbsn, 1]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $data = $xoopsDB->fetchArray($result);
+    if (false === $data) {
+        redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
+    }
     foreach ($data as $k => $v) {
         $$k = $v;
     }
@@ -138,10 +173,7 @@ function list_docs($def_tbsn = '')
         redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
     }
 
-    $needpasswd = 0;
-    if (!empty($passwd) and $_SESSION['passwd'] != $passwd) {
-        $needpasswd = 1;
-    }
+    $needpasswd = tad_book3_passwd_ok($def_tbsn, $passwd) ? 0 : 1;
 
     $enable_txt = ('1' == $enable) ? _MD_TADBOOK3_ENABLE : _MD_TADBOOK3_UNABLE;
 
@@ -168,14 +200,15 @@ function list_docs($def_tbsn = '')
 
     $xoopsTpl->assign('book', $book);
     $xoopsTpl->assign('tbsn', $def_tbsn);
+    $xoopsTpl->assign('cate', $cates);
     $xoopsTpl->assign('cates', $cates);
+    $xoopsTpl->assign('token', $GLOBALS['xoopsSecurity']->getTokenHTML());
     $xoopsTpl->assign('title', $title);
     $xoopsTpl->assign('description', $description);
     $xoopsTpl->assign('sort', $sort);
     $xoopsTpl->assign('read_group', $read_group);
     $xoopsTpl->assign('video_group', $video_group);
     $xoopsTpl->assign('author', $author);
-    $xoopsTpl->assign('passwd', $passwd);
     $xoopsTpl->assign('needpasswd', $needpasswd);
     $xoopsTpl->assign('enable', $enable);
     $xoopsTpl->assign('enable_txt', $enable_txt);
@@ -205,11 +238,8 @@ function list_docs($def_tbsn = '')
     $view_info = sprintf(_MD_TADBOOK3_VIEW_LOG, $total_time, $total_view, $percentage);
     $xoopsTpl->assign('view_info', $view_info);
 
-    $SweetAlert = new SweetAlert();
-    $SweetAlert->render('delete_tad_book3_func', 'admin/main.php?op=delete_tad_book3&tbsn=', 'tbsn');
-
-    $SweetAlert2 = new SweetAlert();
-    $SweetAlert2->render('delete_tad_book3_docs_func', "index.php?op=delete_tad_book3_docs&tbsn={$def_tbsn}&tbdsn=", 'tbdsn');
+    tad_book3_delete_confirm('delete_tad_book3_func', 'admin/main.php?op=delete_tad_book3&tbsn=', 'tbsn');
+    tad_book3_delete_confirm('delete_tad_book3_docs_func', "index.php?op=delete_tad_book3_docs&tbsn={$def_tbsn}&tbdsn=", 'tbdsn');
 
     //treetable($show_jquery=true , $sn="cat_sn" , $of_sn="of_cat_sn" , $tbl_id="#tbl" , $post_url="save_drag.php" ,$folder_class=".folder", $msg="#save_msg" ,$expanded=true,$sort_id="", $sort_url="save_sort.php", $sort_msg="#save_msg2")
     $TreeTable = new TreeTable(false, '', '', '#content_tbl');
@@ -225,7 +255,7 @@ function get_docs($def_tbsn, $have_content = false, $my = true)
     $logs    = get_user_logs($def_tbsn);
     $docs    = [];
     $and     = $have_content ? "AND `content` != ''" : '';
-    $sql     = 'SELECT * FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn` = ? ' . $and . ' ORDER BY `category`, `page`, `paragraph`, `sort`';
+    $sql     = 'SELECT `tbdsn`, `tbsn`, `category`, `page`, `paragraph`, `sort`, `title`, `last_modify_date`, `uid`, `count`, `enable`, `read_group`, `video_group`, `from_tbdsn` FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn` = ? ' . $and . ' ORDER BY `category`, `page`, `paragraph`, `sort`';
     $result  = Utility::query($sql, 'i', [$def_tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $i            = $i1            = $i2            = $i3            = $i4            = $total_time            = $total_view            = 0;
@@ -256,7 +286,8 @@ function get_docs($def_tbsn, $have_content = false, $my = true)
         $docs[$i]['page']             = $page;
         $docs[$i]['paragraph']        = $paragraph;
         $docs[$i]['sort']             = $sort;
-        $docs[$i]['content']          = $content;
+        $docs[$i]['read_group']       = $read_group;
+        $docs[$i]['video_group']      = $video_group;
         $docs[$i]['count']            = $count;
         $docs[$i]['enable']           = $enable;
         $docs[$i]['enable_txt']       = $enable_txt;
@@ -266,7 +297,7 @@ function get_docs($def_tbsn, $have_content = false, $my = true)
             $docs[$i]['lengths'] = $lengths[$tbdsn];
             $docs[$i]['time']    = secondsToTime($lengths[$tbdsn]);
             $total_time += $lengths[$tbdsn];
-            if ($logs[$tbdsn] && $lengths[$tbdsn]) {
+            if (!empty($logs[$tbdsn]) && $lengths[$tbdsn]) {
                 $docs[$i]['percentage'] = round($logs[$tbdsn] / $lengths[$tbdsn], 2) * 100;
                 $total_view += $logs[$tbdsn];
             }
@@ -387,7 +418,7 @@ function tad_book3_form($tbsn = '', $tbcsn = '')
     }
 
     if (!$tad_book3_adm) {
-        if (!chk_edit_power($DBV['author'])) {
+        if (empty($tbsn) || !chk_edit_power($DBV['author'] ?? '')) {
             header('location:index.php');
             exit;
         }
@@ -412,7 +443,7 @@ function tad_book3_form($tbsn = '', $tbcsn = '')
     $ck->setHeight(150);
     $editor = $ck->render();
 
-    $author_arr = (empty($author)) ? [$xoopsUser->uid()] : explode(',', $author);
+    $author_arr = (empty($author)) ? [$xoopsUser ? $xoopsUser->uid() : 0] : explode(',', $author);
 
     $cate_select = cate_select($tbcsn);
 
@@ -432,7 +463,7 @@ function tad_book3_form($tbsn = '', $tbcsn = '')
         $select->addOptionArray($memberHandler->getUserList($criteria));
         $user_menu = $select->render();
     } else {
-        $user_menu = "<textarea name='author_str' class='form-control'>$author</textarea>
+        $user_menu = "<textarea name='author_str' class='form-control'>" . htmlspecialchars($author, ENT_QUOTES, 'UTF-8') . "</textarea>
     <div>user uid, ex:\"1,27,103\"</div>";
     }
 
@@ -462,36 +493,43 @@ function tad_book3_form($tbsn = '', $tbcsn = '')
     $xoopsTpl->assign('enable', $enable);
     $xoopsTpl->assign('passwd', $passwd);
     $xoopsTpl->assign('op', $op);
+    $xoopsTpl->assign('token', $GLOBALS['xoopsSecurity']->getTokenHTML());
     $xoopsTpl->assign('now_op', 'tad_book3_form');
 }
 
 //新增資料到tad_book3中
 function insert_tad_book3()
 {
-    global $xoopsDB;
+    global $xoopsDB, $tad_book3_adm;
+    tad_book3_check_token();
+    if (!$tad_book3_adm) {
+        redirect_header('index.php', 3, _MD_TADBOOK3_NEED_AUTHOR);
+    }
 
     if (!empty($_POST['new_tbcsn'])) {
         $tbcsn = add_tad_book3_cate();
     } else {
-        $tbcsn = (int) $_POST['tbcsn'];
+        $tbcsn = (int) ($_POST['tbcsn'] ?? 0);
     }
 
     if (!empty($_POST['author_str'])) {
         $author = (string) $_POST['author_str'];
     } else {
-        $author = implode(',', $_POST['author']);
+        $author = implode(',', array_map('intval', (array) ($_POST['author'] ?? [])));
     }
 
-    $title       = (string) $_POST['title'];
-    $description = (string) $_POST['description'];
-    $description = Wcag::amend($description);
-    $passwd      = (string) $_POST['passwd'];
-    $enable      = (string) $_POST['enable'];
-    $pic_name    = (string) $_POST['pic_name'];
-    $sort        = (int) $_POST['sort'];
+    $title       = (string) ($_POST['title'] ?? '');
+    $description = (string) ($_POST['description'] ?? '');
+    $description = AccessibilityFixer::of($description);
+    $passwd      = (string) ($_POST['passwd'] ?? '');
+    $enable      = '1' === (string) ($_POST['enable'] ?? '1') ? '1' : '0';
+    $pic_name    = '';
+    $sort        = (int) ($_POST['sort'] ?? 0);
 
-    $read_group  = (in_array('', $_POST['read_group'])) ? '' : implode(',', $_POST['read_group']);
-    $video_group = (in_array('', $_POST['video_group'])) ? '' : implode(',', $_POST['video_group']);
+    $read_group_arr  = (array) ($_POST['read_group'] ?? ['']);
+    $video_group_arr = (array) ($_POST['video_group'] ?? ['']);
+    $read_group      = in_array('', $read_group_arr) ? '' : implode(',', array_map('intval', $read_group_arr));
+    $video_group     = in_array('', $video_group_arr) ? '' : implode(',', array_map('intval', $video_group_arr));
 
     $now = date('Y-m-d H:i:s', xoops_getUserTimestamp(time()));
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_book3') . '` (`tbcsn`, `sort`, `title`, `description`, `author`, `read_group`, `video_group`, `passwd`, `enable`, `pic_name`, `counter`, `create_date`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)';
@@ -541,9 +579,10 @@ function tad_book3_cate_max_sort()
 function update_tad_book3($tbsn = '')
 {
     global $xoopsDB, $tad_book3_adm;
+    tad_book3_check_token();
     if (!$tad_book3_adm) {
         $book = get_tad_book3($tbsn);
-        if (!chk_edit_power($book['author'])) {
+        if (!chk_edit_power($book['author'] ?? '')) {
             header('location:index.php');
             exit;
         }
@@ -551,23 +590,25 @@ function update_tad_book3($tbsn = '')
     if (!empty($_POST['new_tbcsn'])) {
         $tbcsn = add_tad_book3_cate();
     } else {
-        $tbcsn = (int) $_POST['tbcsn'];
+        $tbcsn = (int) ($_POST['tbcsn'] ?? 0);
     }
 
     if (!empty($_POST['author_str'])) {
         $author = (string) $_POST['author_str'];
     } else {
-        $author = implode(',', $_POST['author']);
+        $author = implode(',', array_map('intval', (array) ($_POST['author'] ?? [])));
     }
-    $title       = (string) $_POST['title'];
-    $description = (string) $_POST['description'];
-    $description = Wcag::amend($description);
-    $passwd      = (string) $_POST['passwd'];
-    $enable      = (string) $_POST['enable'];
-    $sort        = (int) $_POST['sort'];
+    $title       = (string) ($_POST['title'] ?? '');
+    $description = (string) ($_POST['description'] ?? '');
+    $description = AccessibilityFixer::of($description);
+    $passwd      = (string) ($_POST['passwd'] ?? '');
+    $enable      = '1' === (string) ($_POST['enable'] ?? '1') ? '1' : '0';
+    $sort        = (int) ($_POST['sort'] ?? 0);
 
-    $read_group  = (in_array('', $_POST['read_group'])) ? '' : implode(',', $_POST['read_group']);
-    $video_group = (in_array('', $_POST['video_group'])) ? '' : implode(',', $_POST['video_group']);
+    $read_group_arr  = (array) ($_POST['read_group'] ?? ['']);
+    $video_group_arr = (array) ($_POST['video_group'] ?? ['']);
+    $read_group      = in_array('', $read_group_arr) ? '' : implode(',', array_map('intval', $read_group_arr));
+    $video_group     = in_array('', $video_group_arr) ? '' : implode(',', array_map('intval', $video_group_arr));
 
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_book3') . '` SET `tbcsn` = ?, `sort` = ?, `title` = ?, `description` = ?, `author` = ?, `read_group` = ?, `video_group` = ?, `passwd` = ?, `enable` = ? WHERE `tbsn` = ?';
     Utility::query($sql, 'iisssssssi', [$tbcsn, $sort, $title, $description, $author, $read_group, $video_group, $passwd, $enable, $tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
@@ -597,7 +638,7 @@ function mk_thumb($tbsn = '', $col_name = '', $width = 100)
     global $xoopsDB, $tad_book3_adm;
     if (!$tad_book3_adm) {
         $book = get_tad_book3($tbsn);
-        if (!chk_edit_power($book['author'])) {
+        if (!chk_edit_power($book['author'] ?? '')) {
             header('location:index.php');
             exit;
         }
@@ -607,6 +648,8 @@ function mk_thumb($tbsn = '', $col_name = '', $width = 100)
 
     if (file_exists(_TADBOOK3_BOOK_DIR . "/book_{$tbsn}.png")) {
         unlink(_TADBOOK3_BOOK_DIR . "/book_{$tbsn}.png");
+    }
+    if (file_exists(_TADBOOK3_BOOK_DIR . "/fb_book_{$tbsn}.png")) {
         unlink(_TADBOOK3_BOOK_DIR . "/fb_book_{$tbsn}.png");
     }
     $handle = new \Verot\Upload\Upload($_FILES[$col_name]);
@@ -626,6 +669,7 @@ function mk_thumb($tbsn = '', $col_name = '', $width = 100)
 
             $params = ["book_{$tbsn}.png", $tbsn];
             Utility::query($sql, 'si', $params);
+
         }
 
         $handle->file_new_name_body = "fb_book_{$tbsn}";
@@ -646,12 +690,13 @@ function mk_thumb($tbsn = '', $col_name = '', $width = 100)
 function check_passwd($tbsn = '')
 {
     global $xoopsDB;
+    tad_book3_check_token();
     $sql    = 'SELECT `passwd` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `tbsn` =?';
     $result = Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     list($passwd) = $xoopsDB->fetchRow($result);
-    if ($_POST['passwd'] == $passwd) {
-        $_SESSION['passwd'] = $passwd;
+    if ('POST' === ($_SERVER['REQUEST_METHOD'] ?? '') && !empty($passwd) && hash_equals((string) $passwd, (string) ($_POST['passwd'] ?? ''))) {
+        $_SESSION['tad_book3_passwd'][(int) $tbsn] = $passwd;
     }
     header('location:' . XOOPS_URL . "/modules/tad_book3/index.php?op=list_docs&tbsn=$tbsn");
     exit;
@@ -680,7 +725,7 @@ function cate_select($def_tbcsn = '')
     $main     = '';
     foreach ($all_cate as $tbcsn => $title) {
         $selected = ($tbcsn == $def_tbcsn) ? 'selected' : '';
-        $main .= "<option value='$tbcsn' $selected>$title</option>";
+        $main .= "<option value='" . (int) $tbcsn . "' $selected>" . htmlspecialchars((string) $title, ENT_QUOTES, 'UTF-8') . '</option>';
     }
 
     return $main;
@@ -693,6 +738,7 @@ function all_books()
     $sql    = 'SELECT `tbsn`, `title` FROM `' . $xoopsDB->prefix('tad_book3') . '` ORDER BY `sort`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
+    $main = [];
     while (list($tbsn, $title) = $xoopsDB->fetchRow($result)) {
         $main[$tbsn] = $title;
     }
@@ -704,9 +750,10 @@ function all_books()
 function book_select($book_sn = '')
 {
     $all_books = all_books();
+    $main      = '';
     foreach ($all_books as $tbsn => $title) {
         $selected = ($book_sn == $tbsn) ? 'selected' : '';
-        $main .= "<option value=$tbsn $selected>$title</option>";
+        $main .= '<option value=' . (int) $tbsn . " $selected>" . htmlspecialchars((string) $title, ENT_QUOTES, 'UTF-8') . '</option>';
     }
 
     return $main;
@@ -737,6 +784,7 @@ function near_docs($tbsn = '', $doc_sn = '')
     $result = Utility::query($sql, $format, $params) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $get_next = false;
+    $doc      = ['prev' => '', 'main' => '', 'next' => ''];
     while (list($tbdsn, $title, $category, $page, $paragraph, $sort) = $xoopsDB->fetchRow($result)) {
         $doc_sort = Tools::mk_category($category, $page, $paragraph, $sort);
         if ($doc_sn == $tbdsn) {
@@ -794,7 +842,7 @@ function doc_select($tbsn = '', $doc_sn = '')
 
         $times = (int) ($doc_sort['level'] - 1) * 2;
         $space = $times > 0 ? str_repeat('&nbsp;', $times) : '';
-        $main .= "<option value=$tbdsn $selected $style>{$space}{$doc_sort['main']} {$stat}{$title}</option>";
+        $main .= '<option value=' . (int) $tbdsn . " $selected $style>{$space}{$doc_sort['main']} {$stat}" . htmlspecialchars((string) $title, ENT_QUOTES, 'UTF-8') . '</option>';
     }
 
     return $main;
@@ -826,19 +874,13 @@ function chk_edit_power($uid_txt = '')
         return false;
     }
 
-    //取得目前使用者的所屬群組
-    if ($xoopsUser) {
-        $user_id = $xoopsUser->uid();
-    } else {
-        $user_id = [];
+    if (!$xoopsUser) {
+        return false;
     }
+    $user_id = (int) $xoopsUser->uid();
+    $uid_arr = array_map('intval', explode(',', (string) $uid_txt));
 
-    $uid_arr = explode(',', $uid_txt);
-    foreach ($uid_arr as $uid) {
-        $uid_arr[] = (int) $uid;
-    }
-
-    if (in_array($user_id, $uid_arr)) {
+    if ($user_id > 0 && in_array($user_id, $uid_arr, true)) {
         return true;
     }
 
@@ -852,9 +894,11 @@ function chk_edit_power($uid_txt = '')
 function delete_tad_book3_docs($tbdsn = '')
 {
     global $xoopsDB;
+    tad_book3_check_token();
     check_update_cpps_del($tbdsn);
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbdsn`=?';
     Utility::query($sql, 'i', [$tbdsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
 }
 
 //檢查是否有相同的章節數，若有其他章節往前移動（刪除之意）
@@ -868,7 +912,8 @@ function check_update_cpps_del($tbdsn = 0)
     list($tbsn, $category, $page, $paragraph, $sort, $uid) = $xoopsDB->fetchRow($result);
 
     if (!$tad_book3_adm) {
-        if (!chk_edit_power($uid)) {
+        $book = get_tad_book3($tbsn);
+        if (!chk_edit_power($uid) && !chk_edit_power($book['author'] ?? '')) {
             header('location:index.php');
             exit;
         }
@@ -908,16 +953,18 @@ function check_update_cpps_del($tbdsn = 0)
 
         $result = Utility::query($sql, str_repeat('i', count($params)), $params) or Utility::web_error($sql, __FILE__, __LINE__);
     }
+
 }
 
 //刪除tad_book3 某筆資料資料
 function delete_tad_book3($tbsn = '')
 {
     global $xoopsDB, $tad_book3_adm;
+    tad_book3_check_token();
 
     if (!$tad_book3_adm) {
         $book = get_tad_book3($tbsn);
-        if (!chk_edit_power($book['author'])) {
+        if (!chk_edit_power($book['author'] ?? '')) {
             header('location:index.php');
             exit;
         }
@@ -929,18 +976,27 @@ function delete_tad_book3($tbsn = '')
     //先刪除底下所有連結
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `tbsn`=?';
     Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
 }
 
 //刪除tad_book3_cate某筆資料資料
 function delete_tad_book3_cate($tbcsn = '')
 {
-    global $xoopsDB;
-    //先刪除底下所有連結
+    global $xoopsDB, $tad_book3_adm;
+    tad_book3_check_token();
+    if (!$tad_book3_adm) {
+        redirect_header('index.php', 3, _MD_TADBOOK3_NEED_AUTHOR);
+    }
+    //先刪除分類下書籍的文章，避免留下孤兒資料
+    $sql = 'DELETE d FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` AS d INNER JOIN `' . $xoopsDB->prefix('tad_book3') . '` AS b ON d.`tbsn` = b.`tbsn` WHERE b.`tbcsn` = ?';
+    Utility::query($sql, 'i', [$tbcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `tbcsn` = ?';
     Utility::query($sql, 'i', [$tbcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3_cate') . '` WHERE `tbcsn` = ?';
     Utility::query($sql, 'i', [$tbcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
 }
 
 function secondsToTime($seconds = 0)

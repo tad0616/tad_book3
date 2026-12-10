@@ -2,8 +2,13 @@
 use Xmf\Request;
 use XoopsModules\Tadtools\Utility;
 /*-----------引入檔案區--------------*/
-require dirname(dirname(__DIR__)) . '/header.php';
+require __DIR__ . '/header.php';
 if (!$tad_book3_adm) {
+    http_response_code(403);
+    exit;
+}
+if ('POST' !== ($_SERVER['REQUEST_METHOD'] ?? '') || !$GLOBALS['xoopsSecurity']->check(false)) {
+    http_response_code(403);
     exit;
 }
 // 關閉除錯訊息

@@ -1,11 +1,10 @@
 <?php
 use Xmf\Request;
+use XoopsModules\Tadtools\AccessibilityFixer;
 use XoopsModules\Tadtools\CategoryHelper;
 use XoopsModules\Tadtools\CkEditor;
 use XoopsModules\Tadtools\FormValidator;
-use XoopsModules\Tadtools\SweetAlert;
 use XoopsModules\Tadtools\Utility;
-use XoopsModules\Tadtools\Wcag;
 use XoopsModules\Tadtools\Ztree;
 /*-----------引入檔案區--------------*/
 $xoopsOption['template_main'] = 'tadbook3_admin.tpl';
@@ -19,12 +18,6 @@ $tbcsn   = Request::getInt('tbcsn');
 $link_sn = Request::getInt('link_sn');
 
 switch ($op) {
-
-    //替換資料
-    case 'replace_tad_book3_cate':
-        replace_tad_book3_cate();
-        header("location: {$_SERVER['PHP_SELF']}");
-        exit;
 
     //新增資料
     case 'insert_tad_book3_cate':
@@ -107,6 +100,7 @@ function tad_book3_cate_form($tbcsn = '')
     $FormValidator->render();
 
     $xoopsTpl->assign('op', 'tad_book3_cate_form');
+    $xoopsTpl->assign('token', $GLOBALS['xoopsSecurity']->getTokenHTML());
     $xoopsTpl->assign('next_op', $op);
     $xoopsTpl->assign('tbcsn', $tbcsn);
     $xoopsTpl->assign('sort', $sort);
@@ -123,13 +117,14 @@ function tad_book3_cate_form($tbcsn = '')
 function insert_tad_book3_cate()
 {
     global $xoopsDB;
+    tad_book3_check_token();
 
-    $_POST['description'] = Wcag::amend($_POST['description']);
+    $description = AccessibilityFixer::of((string) ($_POST['description'] ?? ''));
 
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_book3_cate') . '`
     (`of_tbsn`, `title`, `sort`, `description`)
     VALUES (?, ?, ?, ?)';
-    Utility::query($sql, 'isis', [(int) $_POST['of_tbsn'], $_POST['title'], (int) $_POST['sort'], $_POST['description']]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 'isis', [(int) ($_POST['of_tbsn'] ?? 0), (string) ($_POST['title'] ?? ''), (int) ($_POST['sort'] ?? 0), $description]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     //取得最後新增資料的流水編號
     $tbcsn = $xoopsDB->getInsertId();
@@ -141,15 +136,16 @@ function insert_tad_book3_cate()
 function update_tad_book3_cate($tbcsn = '')
 {
     global $xoopsDB;
+    tad_book3_check_token();
 
-    $_POST['description'] = Wcag::amend($_POST['description']);
-    $sql                  = 'UPDATE `' . $xoopsDB->prefix('tad_book3_cate') . '` SET
+    $description = AccessibilityFixer::of((string) ($_POST['description'] ?? ''));
+    $sql         = 'UPDATE `' . $xoopsDB->prefix('tad_book3_cate') . '` SET
     `of_tbsn` = ? ,
     `title` = ? ,
     `sort` = ? ,
     `description` = ?
     WHERE `tbcsn` = ?';
-    Utility::query($sql, 'isisi', [(int) $_POST['of_tbsn'], $_POST['title'], (int) $_POST['sort'], $_POST['description'], $tbcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 'isisi', [(int) ($_POST['of_tbsn'] ?? 0), (string) ($_POST['title'] ?? ''), (int) ($_POST['sort'] ?? 0), $description, $tbcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     return $tbcsn;
 }
@@ -172,7 +168,8 @@ function list_tad_book3_cate_tree($show_tbcsn = 0)
         $font_style      = $show_tbcsn == $tbcsn ? ", font:{'background-color':'yellow', 'color':'black'}" : '';
         $open            = in_array($tbcsn, $path_arr) ? 'true' : 'false';
         $display_counter = empty($count[$tbcsn]) ? '' : " ({$count[$tbcsn]})";
-        $data[]          = "{ id:{$tbcsn}, pId:{$of_tbsn}, name:'{$title}{$display_counter}', url:'main.php?tbcsn={$tbcsn}', target:'_self', open:{$open} {$font_style}}";
+        $name            = json_encode($title . $display_counter, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+        $data[]          = "{ id:" . (int) $tbcsn . ', pId:' . (int) $of_tbsn . ", name:{$name}, url:'main.php?tbcsn=" . (int) $tbcsn . "', target:'_self', open:{$open} {$font_style}}";
     }
     $json = implode(',', $data);
 
@@ -194,7 +191,7 @@ function list_tad_book3($tbcsn = '')
     $xoopsTpl->assign('cate', $cate);
     $xoopsTpl->assign('tbcsn', $tbcsn);
 
-    $and_tbcsn = !empty($tbcsn) ? "and `tbcsn`='{$tbcsn}'" : '';
+    $and_tbcsn = !empty($tbcsn) ? 'and `tbcsn`=' . (int) $tbcsn : '';
     $sql       = 'select * from  ' . $xoopsDB->prefix('tad_book3') . " where 1 $and_tbcsn order by `sort`";
     //getPageBar($原sql語法, 每頁顯示幾筆資料, 最多顯示幾個頁數選項);
     $PageBar = Utility::getPageBar($sql, 10, 10);
@@ -223,10 +220,8 @@ function list_tad_book3($tbcsn = '')
     $xoopsTpl->assign('bar', $bar);
     $xoopsTpl->assign('total', $total);
 
-    $SweetAlert = new SweetAlert();
-    $SweetAlert->render('delete_tad_book3_cate_func', 'main.php?op=delete_tad_book3_cate&tbcsn=', 'tbcsn');
+    tad_book3_delete_confirm('delete_tad_book3_cate_func', 'main.php?op=delete_tad_book3_cate&tbcsn=', 'tbcsn');
 
     //刪除書籍
-    $SweetAlert2 = new SweetAlert();
-    $SweetAlert2->render('delete_tad_book3_func', 'main.php?op=delete_tad_book3&tbsn=', 'tbsn');
+    tad_book3_delete_confirm('delete_tad_book3_func', 'main.php?op=delete_tad_book3&tbsn=', 'tbsn');
 }

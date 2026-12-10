@@ -41,44 +41,51 @@ function view_page($tbdsn = '')
     global $xoopsDB, $xoopsTpl;
 
     $all = get_tad_book3_docs($tbdsn);
+    if (empty($all)) {
+        redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
+    }
     foreach ($all as $key => $value) {
         $$key = $value;
     }
 
     if (!empty($from_tbdsn)) {
         $form_page = get_tad_book3_docs($from_tbdsn);
-        $content .= $form_page['content'];
+        $content .= $form_page['content'] ?? '';
     }
 
     $book = get_tad_book3($tbsn);
-    if (!Tools::chk_power($book['read_group'])) {
+    if (empty($book) || ('1' != $enable && !chk_edit_power($book['author'] ?? '')) || !Tools::chk_power($book['read_group'], $read_group ?? '')) {
+        redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
+    }
+    $start_ts = Tools::get_start_ts($tbdsn, 'read', $read_group ?? '');
+    if ($start_ts && $start_ts > time()) {
         redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
     }
 
-    $needpasswd = 0;
-    if (!empty($book['passwd']) and $_SESSION['passwd'] != $book['passwd']) {
-        $needpasswd = 1;
-    }
+    $needpasswd = tad_book3_passwd_ok($tbsn, $book['passwd']) ? 0 : 1;
 
     //高亮度語法
     Utility::prism();
 
-    $main = "
-      <h1>{$book['title']}</h1>
+    $book_title = htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8');
+    $main = $needpasswd ? '' : "
+      <h1>{$book_title}</h1>
       $content
     ";
 
     $doc_select = doc_select($tbsn, $tbdsn);
     $near_docs = near_docs($tbsn, $tbdsn);
-    $prev = explode(';', $near_docs['prev']);
-    $next = explode(';', $near_docs['next']);
+    $prev = explode(';', $near_docs['prev'], 2);
+    $next = explode(';', $near_docs['next'], 2);
 
-    $p = (empty($prev[1])) ? '' : "<a href='markdown.php?tbdsn={$prev[0]}' style='text-decoration: none;'><img src='images/arrow_left.png' alt='prev' title='Prev' border='0' align='absmiddle' hspace=4>{$prev[1]}</a>";
-    $n = (empty($next[1])) ? '' : "<a href='markdown.php?tbdsn={$next[0]}' style='text-decoration: none;'>{$next[1]}<img src='images/arrow_right.png' alt='next' title='next' border='0' align='absmiddle' hspace=4></a>";
+    $p = (empty($prev[1])) ? '' : "<a href='markdown.php?tbdsn=" . (int) $prev[0] . "' style='text-decoration: none;'><img src='images/arrow_left.png' alt='' aria-hidden='true'>" . htmlspecialchars($prev[1], ENT_QUOTES, 'UTF-8') . '</a>';
+    $n = (empty($next[1])) ? '' : "<a href='markdown.php?tbdsn=" . (int) $next[0] . "' style='text-decoration: none;'>" . htmlspecialchars($next[1], ENT_QUOTES, 'UTF-8') . "<img src='images/arrow_right.png' alt='' aria-hidden='true'></a>";
 
     $xoopsTpl->assign('p', $p);
     $xoopsTpl->assign('n', $n);
     $xoopsTpl->assign('doc_select', $doc_select);
+    $xoopsTpl->assign('tbsn', $tbsn);
+    $xoopsTpl->assign('token', $GLOBALS['xoopsSecurity']->getTokenHTML());
     $xoopsTpl->assign('needpasswd', $needpasswd);
 
     return $main;

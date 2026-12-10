@@ -14,12 +14,13 @@ function tad_book3_random($options)
     global $xoopsDB, $xoTheme;
     $block = [];
 
-    $sql = 'SELECT `tbsn`, `title`, `counter`, `pic_name`, `read_group` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `enable`=1 ORDER BY RAND() LIMIT 0, ?';
-    $result = Utility::query($sql, 'i', [$options[0]]) or Utility::web_error($sql, __FILE__, __LINE__);
+    $options = array_pad((array) $options, 2, '');
+    $sql = 'SELECT `tbsn`, `title`, `counter`, `pic_name`, `read_group`, `passwd` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `enable`=1 ORDER BY RAND() LIMIT 0, ?';
+    $result = Utility::query($sql, 'i', [(int) ($options[0] ?: 5)]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $i = 0;
-    while (list($tbsn, $title, $counter, $pic_name, $read_group) = $xoopsDB->fetchRow($result)) {
-        if (!Tools::chk_power($read_group)) {
+    while (list($tbsn, $title, $counter, $pic_name, $read_group, $passwd) = $xoopsDB->fetchRow($result)) {
+        if (!empty($passwd) || !Tools::chk_power($read_group ?? '')) {
             continue;
         }
 
@@ -39,19 +40,20 @@ function tad_book3_random($options)
 //區塊編輯函式
 function tad_book3_random_edit($options)
 {
+    $options = array_pad((array) $options, 2, '');
     $chked1_0 = ('1' == $options[1]) ? 'checked' : '';
     $chked1_1 = ('0' == $options[1]) ? 'checked' : '';
 
     $form = "
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_RANDOM_EDIT_BITEM0 . "</lable>
+            <label class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_RANDOM_EDIT_BITEM0 . "</label>
             <div class='my-content'>
                 <input type='text' class='my-input' name='options[0]' value='{$options[0]}' size=6>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_RANDOM_EDIT_BITEM1 . "</lable>
+            <label class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_RANDOM_EDIT_BITEM1 . "</label>
             <div class='my-content'>
                 <INPUT type='radio' $chked1_0 name='options[1]' value='1'>" . _YES . "
                 <INPUT type='radio' $chked1_1 name='options[1]' value='0'>" . _NO . '

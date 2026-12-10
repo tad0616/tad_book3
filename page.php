@@ -46,18 +46,24 @@ function view_page($tbdsn = '')
 {
     global $xoopsModuleConfig, $xoopsTpl, $xoopsUser;
 
-    add_counter($tbdsn);
     $all = get_tad_book3_docs($tbdsn);
+    if (empty($all)) {
+        redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
+    }
     foreach ($all as $key => $value) {
         $$key = $value;
     }
 
     if (!empty($from_tbdsn)) {
         $form_page = get_tad_book3_docs($from_tbdsn);
-        $content .= $form_page['content'];
+        $content .= $form_page['content'] ?? '';
     }
 
     $book = get_tad_book3($tbsn);
+    if (empty($book)) {
+        redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
+    }
+    add_counter($tbdsn);
 
     if ($enable != 1 && !chk_edit_power($book['author'])) {
         redirect_header("index.php?op=list_docs&tbsn=$tbsn#doc{$tbdsn}", 3, _MD_TADBOOK3_CANT_READ);
@@ -73,18 +79,15 @@ function view_page($tbdsn = '')
         }
     }
 
-    $needpasswd = 0;
-    if (!empty($book['passwd']) and $_SESSION['passwd'] != $book['passwd']) {
-        $needpasswd = 1;
-    }
+    $needpasswd = tad_book3_passwd_ok($tbsn, $book['passwd']) ? 0 : 1;
 
     $doc_select = doc_select($tbsn, $tbdsn);
     $near_docs  = near_docs($tbsn, $tbdsn);
-    $prev       = explode(';', $near_docs['prev']);
-    $next       = explode(';', $near_docs['next']);
+    $prev       = explode(';', $near_docs['prev'], 2);
+    $next       = explode(';', $near_docs['next'], 2);
 
-    $p = (empty($prev[1])) ? '' : "<a href='page.php?tbsn={$tbsn}&tbdsn={$prev[0]}' style='text-decoration: none;'><img src='images/arrow_left.png' alt='prev' title='Prev' border='0' align='absmiddle' hspace=4>{$prev[1]}</a>";
-    $n = (empty($next[1])) ? '' : "<a href='page.php?tbsn={$tbsn}&tbdsn={$next[0]}' style='text-decoration: none;'>{$next[1]}<img src='images/arrow_right.png' alt='next' title='next' border='0' align='absmiddle' hspace=4></a>";
+    $p = (empty($prev[1])) ? '' : "<a href='page.php?tbsn={$tbsn}&tbdsn=" . (int) $prev[0] . "' style='text-decoration: none;'><img src='images/arrow_left.png' alt='' aria-hidden='true'>" . htmlspecialchars($prev[1], ENT_QUOTES, 'UTF-8') . '</a>';
+    $n = (empty($next[1])) ? '' : "<a href='page.php?tbsn={$tbsn}&tbdsn=" . (int) $next[0] . "' style='text-decoration: none;'>" . htmlspecialchars($next[1], ENT_QUOTES, 'UTF-8') . "<img src='images/arrow_right.png' alt='' aria-hidden='true'></a>";
 
     $doc_sort = Tools::mk_category($category, $page, $paragraph, $sort);
 
@@ -102,6 +105,7 @@ function view_page($tbdsn = '')
     $xoopsTpl->assign('doc_select', $doc_select);
     $xoopsTpl->assign('push_url', Utility::push_url());
     $xoopsTpl->assign('tbdsn', $tbdsn);
+    $xoopsTpl->assign('token', $GLOBALS['xoopsSecurity']->getTokenHTML());
     $xoopsTpl->assign('needpasswd', $needpasswd);
     $xoopsTpl->assign('view_video', Tools::chk_power($book['video_group'], $video_group));
     $video_start_ts = Tools::get_start_ts($tbdsn, 'video', $video_group);
@@ -167,27 +171,31 @@ function add_counter($tbdsn = '')
 //觀看紀錄
 function view_log($tbsn = '')
 {
-    global $xoopsTpl;
+    global $xoopsTpl, $tad_book3_adm;
 
     $book = get_tad_book3($tbsn);
-    $xoopsTpl->assign('book', $book);
-
-    if (!Tools::chk_power($book['video_group'])) {
+    if (empty($book) || (!$tad_book3_adm && !chk_edit_power($book['author'] ?? ''))) {
         redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
     }
+    $xoopsTpl->assign('book', $book);
 
     // 找出可閱讀群組及使用者
+    $logs = [];
     if ($book['video_group']) {
         $video_group_arr = explode(',', $book['video_group']);
         $member_handler  = xoops_gethandler('member');
         $group_handler   = xoops_getHandler('group');
         $group_users     = $logs     = [];
         foreach ($video_group_arr as $group_id) {
-            $group      = $group_handler->get($group_id);
+            $group = $group_handler->get($group_id);
+            if (!$group) {
+                continue;
+            }
             $group_name = $group->name();
             $users_uid  = $member_handler->getUsersByGroup($group_id);
             foreach ($users_uid as $uid) {
-                $group_users[$group_name][$uid]['name'] = $member_handler->getUser($uid)->name();
+                $user = $member_handler->getUser($uid);
+                $group_users[$group_name][$uid]['name'] = $user ? $user->name() : '';
                 $group_users[$group_name][$uid]['log']  = $logs[$group_name][$uid]  = get_user_logs($tbsn, $uid);
             }
 
@@ -236,7 +244,7 @@ function view_log($tbsn = '')
             }
         }
 
-        if ($tbdsn_log[$tbdsn]) {
+        if (!empty($tbdsn_log[$tbdsn])) {
             foreach ($tbdsn_log[$tbdsn] as $group_name => $group_uids) {
                 foreach ($group_uids as $uid => $time) {
                     $category_log[$group_name][$category][$uid] = $time;
@@ -244,8 +252,8 @@ function view_log($tbsn = '')
             }
         }
 
-        $count1[$category]++;
-        $count2[$category][$page]++;
+        $count1[$category]        = ($count1[$category] ?? 0) + 1;
+        $count2[$category][$page] = ($count2[$category][$page] ?? 0) + 1;
     }
 
     rsort($uids_times);

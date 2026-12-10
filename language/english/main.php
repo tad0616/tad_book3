@@ -20,6 +20,7 @@ define('_MD_TADBOOK3_ADD_DOC', 'Add Article');
 define('_MD_INPUT_DOC_FORM', 'Edit Article');
 define('_MD_TADBOOK3_CATEGORY', 'Chapter');
 define('_MD_TADBOOK3_DOC_TITLE', 'Title');
+define('_MD_TADBOOK3_LAST_MODIFY', 'Last Modified');
 define('_MD_TADBOOK3_STATUS', 'Status');
 define('_MD_TADBOOK3_ENABLE', 'Activate');
 define('_MD_TADBOOK3_UNABLE', 'Closed');

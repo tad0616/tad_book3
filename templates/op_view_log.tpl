@@ -1,5 +1,5 @@
 <h2>
-<a href="index.php?op=list_docs&tbsn=<{$book.tbsn}>" target="_blank"><{$book.title}></a>
+<a href="index.php?op=list_docs&tbsn=<{$book.tbsn}>" target="_blank" rel="noopener noreferrer"><{$book.title|escape}><span class="visually-hidden">（另開新視窗）</span></a>
 <{$smarty.const._MD_TADBOOK3_READING_STATUS}>
 </h2>
 
@@ -28,8 +28,9 @@
     </style>
     <{foreach from=$group_users key=group_name item=users name=group_users}>
 
-        <h3><{$group_name|default:''}>(<{$users|@count}>)</h3>
+        <h3><{$group_name|default:''|escape}>(<{$users|@count}>)</h3>
         <table id="tad_book3_log<{$smarty.foreach.group_users.index}>">
+            <caption class="visually-hidden"><{$group_name|default:''|escape}></caption>
             <tbody>
                 <tr>
                     <th class="c" rowspan=4><{$smarty.const._MD_TADBOOK3_VIEWER}></th>
@@ -86,7 +87,7 @@
                 </tr>
                 <{foreach from=$users key=uid item=user}>
                     <tr>
-                        <td nowrap><{$user.name}></td>
+                        <td class="text-nowrap"><{$user.name|escape}></td>
                         <{foreach from=$level key=category item=category_docs}>
                             <{if $category%2}>
                                 <{assign var='bgcolor' value='#fff'}>

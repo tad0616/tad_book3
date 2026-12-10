@@ -25,10 +25,16 @@ function tad_book3_content($options)
     $result = Utility::query($sql, 'is', [$def_tbsn, 1]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $data = $xoopsDB->fetchArray($result);
+    if (false === $data) {
+        return [];
+    }
     foreach ($data as $k => $v) {
         $$k = $v;
-        $block[$k] = $v;
+        if ('passwd' !== $k) {
+            $block[$k] = $v;
+        }
     }
+    $block['token'] = $GLOBALS['xoopsSecurity']->getTokenHTML();
 
     if (isset($read_group) && !Tools::chk_power($read_group)) {
         $block['msg'] = _MB_TADBOOK3_NO_READ_ACCESS;
@@ -36,10 +42,7 @@ function tad_book3_content($options)
         return $block;
     }
 
-    $block['needpasswd'] = 0;
-    if (!empty($passwd) and $_SESSION['passwd'] != $passwd) {
-        $block['needpasswd'] = 1;
-    }
+    $block['needpasswd'] = (!empty($passwd) && !(isset($_SESSION['tad_book3_passwd'][$def_tbsn]) && hash_equals((string) $passwd, (string) $_SESSION['tad_book3_passwd'][$def_tbsn]))) ? 1 : 0;
 
     $block['enable_txt'] = (isset($enable) && '1' == $enable) ? _MB_TADBOOK3_ENABLE : _MB_TADBOOK3_UNABLE;
 
@@ -63,9 +66,16 @@ function tad_book3_content($options)
         // $xoopsTpl->assign('logo_img', $book['pic']);
     }
 
+    if ($block['needpasswd']) {
+        $block['description'] = '';
+        $block['docs'] = [];
+        $xoTheme->addStylesheet('modules/tad_book3/css/module.css');
+        return $block;
+    }
+
     $i = 0;
     $docs = [];
-    $sql = 'SELECT * FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn`=? ORDER BY `category`, `page`, `paragraph`, `sort`';
+    $sql = 'SELECT `tbdsn`, `category`, `page`, `paragraph`, `sort`, `title`, (`content` != \'\') AS `content`, `last_modify_date`, `count`, `enable`, `read_group`, `from_tbdsn` FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn`=? ORDER BY `category`, `page`, `paragraph`, `sort`';
     $result = Utility::query($sql, 'i', [$def_tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $i1 = $i2 = $i3 = $i4 = 0;
@@ -79,7 +89,7 @@ function tad_book3_content($options)
         $have_sub = Tools::have_sub($def_tbsn, $category, $page, $paragraph, $sort);
         $last_modify_date = date('Y-m-d H:i:s', xoops_getUserTimestamp($last_modify_date));
 
-        if ('1' != $enable) {
+        if ('1' != $enable || !Tools::chk_power('', $read_group ?? '')) {
             continue;
         }
 
@@ -161,19 +171,19 @@ function tad_book3_content_edit($options)
 {
     global $xoopsDB;
 
-    $sql = 'SELECT * FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `enable`=? ORDER BY `sort`';
-    $result = Utility::query($sql, 's', '1') or Utility::web_error($sql, __FILE__, __LINE__);
+    $sql = 'SELECT `tbsn`, `title` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `enable`=? ORDER BY `sort`';
+    $result = Utility::query($sql, 's', ['1']) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $option0 = '';
     while ($book = $xoopsDB->fetchArray($result)) {
-        $checked = ($book['tbsn'] == $options[0]) ? 'checked' : '';
-        $option0 .= "<option value='{$book['tbsn']}' $checked>{$book['title']}</option>";
+        $selected = ($book['tbsn'] == ($options[0] ?? '')) ? 'selected' : '';
+        $option0 .= "<option value='" . (int) $book['tbsn'] . "' $selected>" . htmlspecialchars((string) $book['title'], ENT_QUOTES, 'UTF-8') . '</option>';
     }
 
     $form = "
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_CONTENT_EDIT_BITEM0 . "</lable>
+            <label class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_CONTENT_EDIT_BITEM0 . "</label>
             <div class='my-content'>
                 <select name='options[0]'  class='my-input'>
                 $option0

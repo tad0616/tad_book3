@@ -3,6 +3,10 @@ use XoopsModules\Tadtools\Utility;
 if (!class_exists('XoopsModules\Tadtools\Utility')) {
     require XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
 }
+use XoopsModules\Tad_book3\Tools;
+if (!class_exists('XoopsModules\Tad_book3\Tools')) {
+    require XOOPS_ROOT_PATH . '/modules/tad_book3/preloads/autoloader.php';
+}
 
 //區塊主函式 (把所有的書以文字列出)
 function tad_book3_list($options)
@@ -10,30 +14,37 @@ function tad_book3_list($options)
     global $xoopsDB, $xoTheme;
     $xoTheme->addStylesheet('modules/tadtools/css/vertical_menu.css');
 
+    $options = array_pad((array) $options, 6, '');
     if (empty($options[0])) {
         $options[0] = '5';
     }
-
-    if (empty($options[1])) {
-        $options[1] = 'create_date';
-    }
-
+    $order_by = in_array($options[1], ['counter', 'create_date', 'title', 'sort'], true) ? $options[1] : 'create_date';
+    $order_dir = 'desc' === strtolower((string) $options[2]) ? 'DESC' : 'ASC';
     if ('' == $options[3]) {
         $options[3] = '1';
     }
 
-    $show_ncsn = isset($options[4]) ? $options[4] : '';
-
+    $cate_ids = array_filter(array_map('intval', explode(',', (string) $options[4])));
     $i = 0;
-    $and_tbcsn = empty($show_ncsn) ? '' : ' AND `tbcsn` IN(?)';
-    $sql = 'SELECT `tbsn`, `title`, `counter`, `pic_name` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `enable`=? ' . $and_tbcsn . ' ORDER BY ' . $options[1] . ' ' . $options[2] . ' LIMIT 0, ?';
-
-    $params = empty($show_ncsn) ? [1, $options[0]] : [1, $show_ncsn, $options[0]];
-    $types = empty($show_ncsn) ? 'si' : 'ssi';
+    $and_tbcsn = '';
+    $params = [1];
+    $types = 'i';
+    if ($cate_ids) {
+        $and_tbcsn = ' AND `tbcsn` IN(' . implode(',', array_fill(0, count($cate_ids), '?')) . ')';
+        $params = array_merge($params, $cate_ids);
+        $types .= str_repeat('i', count($cate_ids));
+    }
+    $sql = 'SELECT `tbsn`, `title`, `counter`, `pic_name`, `read_group` FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `enable`=? ' . $and_tbcsn . " ORDER BY `{$order_by}` {$order_dir} LIMIT 0, ?";
+    $params[] = (int) $options[0];
+    $types .= 'i';
 
     $result = Utility::query($sql, $types, $params) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    while (list($tbsn, $title, $counter, $pic_name) = $xoopsDB->fetchRow($result)) {
+    $block = [];
+    while (list($tbsn, $title, $counter, $pic_name, $read_group) = $xoopsDB->fetchRow($result)) {
+        if (!Tools::chk_power($read_group ?? '')) {
+            continue;
+        }
         $block[$i]['tbsn'] = $tbsn;
         $block[$i]['title'] = $title;
         $block[$i]['counter'] = $counter;
@@ -50,6 +61,7 @@ function tad_book3_list($options)
 //區塊編輯函式
 function tad_book3_list_edit($options)
 {
+    $options = array_pad((array) $options, 6, '');
     $seled1_0 = ('counter' === $options[1]) ? 'selected' : '';
     $seled1_1 = ('create_date' === $options[1]) ? 'selected' : '';
     $seled1_2 = ('title' === $options[1]) ? 'selected' : '';
@@ -72,13 +84,13 @@ function tad_book3_list_edit($options)
     {$option['js']}
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_LIST_EDIT_BITEM0 . "</lable>
+            <label class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_LIST_EDIT_BITEM0 . "</label>
             <div class='my-content'>
                 <input type='text' class='my-input' name='options[0]' value='{$options[0]}' size=6>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_LIST_EDIT_BITEM1 . "</lable>
+            <label class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_LIST_EDIT_BITEM1 . "</label>
             <div class='my-content'>
                 <select name='options[1]' class='my-input'>
                     <option $seled1_0 value='counter'>" . _MB_TADBOOK3_COUNTER . "</option>
@@ -89,28 +101,28 @@ function tad_book3_list_edit($options)
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_LIST_EDIT_BITEM2 . "</lable>
+            <label class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_LIST_EDIT_BITEM2 . "</label>
             <div class='my-content'>
                 <input type='radio' $chked2_0 name='options[2]' value=''>" . _MB_TADBOOK3_ASC . "
                 <input type='radio' $chked2_1 name='options[2]' value='desc'>" . _MB_TADBOOK3_DESC . "
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_SHOW_COUNT . "</lable>
+            <label class='my-label'>" . _MB_TADBOOK3_TAD_BOOK3_SHOW_COUNT . "</label>
             <div class='my-content'>
                 <input type='radio' $chked3_1 name='options[3]' value='1'>" . _YES . "
                 <input type='radio' $chked3_0 name='options[3]' value='0'>" . _NO . "
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADBOOK3_SHOW_CATE . "</lable>
+            <label class='my-label'>" . _MB_TADBOOK3_SHOW_CATE . "</label>
             <div class='my-content'>
                 {$option['form']}
                 <input type='hidden' name='options[4]' id='bb' value='{$options[4]}'>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADBOOK3_SHOW_PIC . "</lable>
+            <label class='my-label'>" . _MB_TADBOOK3_SHOW_PIC . "</label>
             <div class='my-content'>
                 <input type='radio' $chked5_1 name='options[5]' value='1'>" . _YES . "
                 <input type='radio' $chked5_0 name='options[5]' value='0'>" . _NO . '
@@ -145,7 +157,7 @@ if (!function_exists('block_book_cate')) {
                 i++;
             }";
             $ckecked = (in_array($tbcsn, $sc)) ? 'checked' : '';
-            $option .= "<span style='white-space:nowrap;'><input type='checkbox' id='c{$tbcsn}' value='{$tbcsn}' class='bbv' onChange=bbv() $ckecked><label for='c{$tbcsn}'>$title</label></span> ";
+            $option .= "<span style='white-space:nowrap;'><input type='checkbox' id='c" . (int) $tbcsn . "' value='" . (int) $tbcsn . "' class='bbv' onChange=bbv() $ckecked><label for='c" . (int) $tbcsn . "'>" . htmlspecialchars((string) $title, ENT_QUOTES, 'UTF-8') . '</label></span> ';
         }
 
         $js .= "document.getElementById('bb').value=arr.join(',');

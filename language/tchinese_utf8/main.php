@@ -20,6 +20,7 @@ define('_MD_TADBOOK3_ADD_DOC', '新增文章');
 define('_MD_INPUT_DOC_FORM', '編輯文章');
 define('_MD_TADBOOK3_CATEGORY', '章節');
 define('_MD_TADBOOK3_DOC_TITLE', '標題');
+define('_MD_TADBOOK3_LAST_MODIFY', '最後修改');
 define('_MD_TADBOOK3_STATUS', '狀態');
 define('_MD_TADBOOK3_ENABLE', '顯示');
 define('_MD_TADBOOK3_UNABLE', '關閉');

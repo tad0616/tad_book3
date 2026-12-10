@@ -1,10 +1,10 @@
 <?php
+use XoopsModules\Tadtools\AccessibilityFixer;
 use XoopsModules\Tadtools\CkEditor;
 use XoopsModules\Tadtools\My97DatePicker;
 use XoopsModules\Tadtools\TadDataCenter;
 use XoopsModules\Tadtools\TadUpFiles;
 use XoopsModules\Tadtools\Utility;
-use XoopsModules\Tadtools\Wcag;
 
 require __DIR__ . '/vendor/autoload.php';
 
@@ -33,8 +33,17 @@ function tad_book3_docs_form($tbdsn = '', $tbsn = '')
     }
 
     if (!empty($tbdsn)) {
-        $DBV  = get_tad_book3_docs($tbdsn);
+        $DBV = get_tad_book3_docs($tbdsn);
+        if (empty($DBV)) {
+            header('location:index.php');
+            exit;
+        }
         $tbsn = $DBV['tbsn'];
+        $book = get_tad_book3($tbsn);
+        if (!$tad_book3_adm && !chk_edit_power($book['author'] ?? '')) {
+            header('location:index.php');
+            exit;
+        }
     } else {
         $DBV                = [];
         $DBV['read_group']  = $book['read_group'];
@@ -57,7 +66,9 @@ function tad_book3_docs_form($tbdsn = '', $tbsn = '')
 
     $op = (empty($tbdsn)) ? 'insert_tad_book3_docs' : 'update_tad_book3_docs';
 
+    $uid = !empty($uid) ? $uid : ($xoopsUser ? $xoopsUser->uid() : 0);
     $xoopsTpl->assign('action', $_SERVER['PHP_SELF']);
+    $xoopsTpl->assign('token', $GLOBALS['xoopsSecurity']->getTokenHTML());
     $xoopsTpl->assign('book_select', book_select($tbsn));
     $xoopsTpl->assign('op', $op);
     $xoopsTpl->assign('category_menu_category', category_menu($category));
@@ -116,32 +127,41 @@ function tad_book3_docs_form($tbdsn = '', $tbsn = '')
 //新增資料到tad_book3_docs中
 function insert_tad_book3_docs()
 {
-    global $xoopsDB, $xoopsUser, $xoopsModuleConfig;
+    global $xoopsDB, $xoopsUser, $xoopsModuleConfig, $tad_book3_adm;
+    tad_book3_check_token();
     $time = time();
-    //$time=xoops_getUserTimestamp(time());
 
-    $title      = (string) $_POST['title'];
-    $content    = (string) $_POST['content'];
-    $content    = Wcag::amend($content);
-    $from_tbdsn = (int) $_POST['from_tbdsn'];
+    $title      = (string) ($_POST['title'] ?? '');
+    $content    = (string) ($_POST['content'] ?? '');
+    $content    = AccessibilityFixer::of($content);
+    $from_tbdsn = (int) ($_POST['from_tbdsn'] ?? 0);
 
-    $category  = (int) $_POST['category'];
-    $page      = (int) $_POST['page'];
-    $paragraph = (int) $_POST['paragraph'];
-    $sort      = (int) $_POST['sort'];
-    $tbsn      = (int) $_POST['tbsn'];
+    $category  = (int) ($_POST['category'] ?? 0);
+    $page      = (int) ($_POST['page'] ?? 0);
+    $paragraph = (int) ($_POST['paragraph'] ?? 0);
+    $sort      = (int) ($_POST['sort'] ?? 0);
+    $tbsn      = (int) ($_POST['tbsn'] ?? 0);
+
+    $book = get_tad_book3($tbsn);
+    if (!$tad_book3_adm && !chk_edit_power($book['author'] ?? '')) {
+        redirect_header('index.php', 3, _MD_TADBOOK3_NEED_AUTHOR);
+    }
 
     check_update_cpps_add($tbsn, $category, $page, $paragraph, $sort);
 
-    $read_group  = (in_array('', $_POST['read_group'])) ? '' : implode(',', $_POST['read_group']);
-    $video_group = (in_array('', $_POST['video_group'])) ? '' : implode(',', $_POST['video_group']);
+    $read_group_arr  = (array) ($_POST['read_group'] ?? ['']);
+    $video_group_arr = (array) ($_POST['video_group'] ?? ['']);
+    $read_group      = in_array('', $read_group_arr) ? '' : implode(',', array_map('intval', $read_group_arr));
+    $video_group     = in_array('', $video_group_arr) ? '' : implode(',', array_map('intval', $video_group_arr));
+    $enable          = '1' === (string) ($_POST['enable'] ?? '1') ? '1' : '0';
 
-    $uid = $xoopsUser->uid();
+    $uid = $xoopsUser ? $xoopsUser->uid() : 0;
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_book3_docs') . '` (`tbsn`,`category`,`page`,`paragraph`,`sort`,`title`,`content`,`add_date`,`last_modify_date`,`uid`,`count`,`enable`,`read_group`,`video_group`,`from_tbdsn`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
-    Utility::query($sql, 'iiiiissssiisssi', [$tbsn, $category, $page, $paragraph, $sort, $title, $content, $time, $time, $uid, 0, $_POST['enable'], $read_group, $video_group, $from_tbdsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 'iiiiissssiisssi', [$tbsn, $category, $page, $paragraph, $sort, $title, $content, $time, $time, $uid, 0, $enable, $read_group, $video_group, $from_tbdsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     //取得最後新增資料的流水編號
     $tbdsn = $xoopsDB->getInsertId();
+    update_view_date($tbdsn, (array) ($_POST['read_group_date'] ?? []), (array) ($_POST['video_group_date'] ?? []));
 
     $TadUpFilesMp4 = new TadUpFiles("tad_book3", "/$tbsn/$uid");
     $TadUpFilesMp4->set_col('mp4', $tbdsn);
@@ -149,15 +169,13 @@ function insert_tad_book3_docs()
 
     $TadUpFilesVtt = new TadUpFiles("tad_book3", "/$tbsn/$uid");
     $TadUpFilesVtt->set_col('vtt', $tbdsn);
-    $TadUpFilesVtt->set_col('vtt', $tbdsn);
     $TadUpFilesVtt->upload_file('video_vtt', null, null, null, $title, true, true);
 
     if (empty($xoopsModuleConfig['ffmpeg_path']) || !file_exists($xoopsModuleConfig['ffmpeg_path'])) {
         $TadUpFilesPic = new TadUpFiles("tad_book3", "/$tbsn/$uid");
         $TadUpFilesPic->set_col('pic', $tbdsn);
         $TadUpFilesPic->upload_file('video_thumb', 1920, 480, null, $title, true, false);
-    } else {
-        $mp4_path = $TadUpFilesMp4->get_pic_file('file', 'dir', '', true);
+    } elseif ($mp4_path = $TadUpFilesMp4->get_pic_file('file', 'dir', '', true)) {
         // 建立物件
         $ffmpeg = FFMpeg\FFMpeg::create(array(
             'ffmpeg.binaries' => $xoopsModuleConfig['ffmpeg_path'],
@@ -179,26 +197,39 @@ function insert_tad_book3_docs()
 //更新tad_book3_docs某一筆資料
 function update_tad_book3_docs($tbdsn = '')
 {
-    global $xoopsDB, $xoopsUser, $xoopsModuleConfig;
+    global $xoopsDB, $xoopsUser, $xoopsModuleConfig, $tad_book3_adm;
+    tad_book3_check_token();
     $time = time();
 
-    $title      = (string) $_POST['title'];
-    $content    = (string) $_POST['content'];
-    $content    = Wcag::amend($content);
-    $from_tbdsn = (int) $_POST['from_tbdsn'];
+    $title      = (string) ($_POST['title'] ?? '');
+    $content    = (string) ($_POST['content'] ?? '');
+    $content    = AccessibilityFixer::of($content);
+    $from_tbdsn = (int) ($_POST['from_tbdsn'] ?? 0);
 
-    $category           = (int) $_POST['category'];
-    $page               = (int) $_POST['page'];
-    $paragraph          = (int) $_POST['paragraph'];
-    $sort               = (int) $_POST['sort'];
-    $tbsn               = (int) $_POST['tbsn'];
-    $update_child_power = (int) $_POST['update_child_power'];
+    $category           = (int) ($_POST['category'] ?? 0);
+    $page               = (int) ($_POST['page'] ?? 0);
+    $paragraph          = (int) ($_POST['paragraph'] ?? 0);
+    $sort               = (int) ($_POST['sort'] ?? 0);
+    $tbsn               = (int) ($_POST['tbsn'] ?? 0);
+    $update_child_power = (int) ($_POST['update_child_power'] ?? 0);
+
+    //原書籍與目標書籍都須有編輯權限，避免把文章搬到他人書籍
+    $doc       = get_tad_book3_docs($tbdsn);
+    $old_book  = get_tad_book3($doc['tbsn'] ?? 0);
+    $new_book  = get_tad_book3($tbsn);
+    if (!$tad_book3_adm && (!chk_edit_power($old_book['author'] ?? '') || !chk_edit_power($new_book['author'] ?? ''))) {
+        redirect_header('index.php', 3, _MD_TADBOOK3_NEED_AUTHOR);
+    }
+
     check_update_cpps_add($tbsn, $category, $page, $paragraph, $sort, $tbdsn);
-    $read_group  = (in_array('', $_POST['read_group'])) ? '' : implode(',', $_POST['read_group']);
-    $video_group = (in_array('', $_POST['video_group'])) ? '' : implode(',', $_POST['video_group']);
+    $read_group_arr  = (array) ($_POST['read_group'] ?? ['']);
+    $video_group_arr = (array) ($_POST['video_group'] ?? ['']);
+    $read_group      = in_array('', $read_group_arr) ? '' : implode(',', array_map('intval', $read_group_arr));
+    $video_group     = in_array('', $video_group_arr) ? '' : implode(',', array_map('intval', $video_group_arr));
+    $enable          = '1' === (string) ($_POST['enable'] ?? '1') ? '1' : '0';
 
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_book3_docs') . '` SET `tbsn` = ?, `category` = ?, `page` = ?, `paragraph` = ?, `sort` = ?, `title` = ?, `content` = ?, `last_modify_date` = ?, `enable` = ?, `read_group` = ?, `video_group` = ?, `from_tbdsn` = ? WHERE `tbdsn` = ?';
-    Utility::query($sql, 'iiiiissssssii', [$tbsn, $category, $page, $paragraph, $sort, $title, $content, $time, $_POST['enable'], $read_group, $video_group, $from_tbdsn, $tbdsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 'iiiiissssssii', [$tbsn, $category, $page, $paragraph, $sort, $title, $content, $time, $enable, $read_group, $video_group, $from_tbdsn, $tbdsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     // 修改子文件權限
     if ($update_child_power) {
@@ -206,12 +237,12 @@ function update_tad_book3_docs($tbdsn = '')
     }
 
     // 修改可觀看日期
-    update_view_date($tbdsn, $_POST['read_group_date'], $_POST['video_group_date']);
+    update_view_date($tbdsn, (array) ($_POST['read_group_date'] ?? []), (array) ($_POST['video_group_date'] ?? []));
     if ($update_child_power) {
-        update_child_date($tbsn, $category, $page, $paragraph, $_POST['read_group_date'], $_POST['video_group_date']);
+        update_child_date($tbsn, $category, $page, $paragraph, (array) ($_POST['read_group_date'] ?? []), (array) ($_POST['video_group_date'] ?? []));
     }
 
-    $uid           = $xoopsUser->uid();
+    $uid           = $xoopsUser ? $xoopsUser->uid() : 0;
     $TadUpFilesMp4 = new TadUpFiles("tad_book3", "/$tbsn/$uid");
     $TadUpFilesMp4->set_col('mp4', $tbdsn);
     $TadUpFilesMp4->upload_file('video', null, null, null, $title, true, true);
@@ -224,8 +255,7 @@ function update_tad_book3_docs($tbdsn = '')
         $TadUpFilesPic = new TadUpFiles("tad_book3", "/$tbsn/$uid");
         $TadUpFilesPic->set_col('pic', $tbdsn);
         $TadUpFilesPic->upload_file('video_thumb', 1920, 480, null, $title, true, false);
-    } else {
-        $mp4_path = $TadUpFilesMp4->get_pic_file('file', 'dir', '', true);
+    } elseif ($mp4_path = $TadUpFilesMp4->get_pic_file('file', 'dir', '', true)) {
         // 建立物件
         $ffmpeg = FFMpeg\FFMpeg::create(array(
             'ffmpeg.binaries' => $xoopsModuleConfig['ffmpeg_path'],
@@ -331,13 +361,15 @@ function update_view_date($tbdsn, $read_group_date = [], $video_group_date = [])
 {
     $TadDataCenter = new TadDataCenter('tad_book3');
     $TadDataCenter->set_col('read_tbdsn_date', $tbdsn);
-    foreach ($read_group_date as $gid => $read_start_date) {
+    $read_group_date_arr = [];
+    foreach ((array) $read_group_date as $gid => $read_start_date) {
         $read_group_date_arr[$gid] = [$read_start_date];
     }
     $TadDataCenter->saveCustomData($read_group_date_arr);
 
     $TadDataCenter->set_col('video_tbdsn_date', $tbdsn);
-    foreach ($video_group_date as $gid => $video_start_date) {
+    $video_group_date_arr = [];
+    foreach ((array) $video_group_date as $gid => $video_start_date) {
         $video_group_date_arr[$gid] = [$video_start_date];
     }
     $TadDataCenter->saveCustomData($video_group_date_arr);

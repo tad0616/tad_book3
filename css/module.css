@@ -255,3 +255,10 @@ code {
 .expanded {
 	letter-spacing: 0;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .book {
+    transition: none;
+    animation: none;
+  }
+}

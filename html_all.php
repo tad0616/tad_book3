@@ -15,6 +15,9 @@ $tbsn = Request::getInt('tbsn');
 $header = Request::getInt('header', 1);
 
 $book = get_tad_book3($tbsn);
+if (empty($book)) {
+    redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
+}
 
 if ($xoopsUser) {
     $uid = $xoopsUser->uid();
@@ -31,7 +34,7 @@ $html = '<!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
-  <title>' . $book['title'] . '</title>
+  <title>' . htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8') . '</title>
   ' . $bootstrap . '
   <link rel="stylesheet" type="text/css" href="' . XOOPS_URL . '/modules/tad_book3/css/reset.css" >
   <style type="text/css">
@@ -94,27 +97,30 @@ function view_page($tbdsn = '', $header = 1)
 
     if (!empty($from_tbdsn)) {
         $form_page = get_tad_book3_docs($from_tbdsn);
-        $content .= $form_page['content'];
+        $content .= $form_page['content'] ?? '';
     }
 
-    if (!Tools::chk_power($book['read_group'])) {
-        redirect_header('index.php', 3, _MD_TADBOOK3_CANT_READ);
+    if (!Tools::chk_power($book['read_group'], $read_group ?? '')) {
+        return '';
+    }
+    $start_ts = Tools::get_start_ts($tbdsn, 'read', $read_group ?? '');
+    if ($start_ts && $start_ts > time()) {
+        return '';
     }
 
-    if (!empty($book['passwd']) and $_SESSION['passwd'] != $book['passwd']) {
-        $data .= _MD_TADBOOK3_INPUT_PASSWD;
-
-        return $data;
-        exit;
+    if (!tad_book3_passwd_ok($book['tbsn'], $book['passwd'])) {
+        return _MD_TADBOOK3_INPUT_PASSWD;
     }
 
     $doc_sort = Tools::mk_category($category, $page, $paragraph, $sort);
-    $page_title = $header ? "<div class='page_title'>{$book['title']}</div>" : '';
+    $book_title = htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8');
+    $doc_title  = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
+    $page_title = $header ? "<div class='page_title'>{$book_title}</div>" : '';
     $main = "
     <div class='page'>
         $page_title
         <div class='page_content'>
-            <h{$doc_sort['level']}>{$doc_sort['main']} {$title}</h{$doc_sort['level']}>
+            <h{$doc_sort['level']}>{$doc_sort['main']} {$doc_title}</h{$doc_sort['level']}>
             $content
         </div>
     </div>
