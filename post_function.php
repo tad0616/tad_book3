@@ -3,7 +3,8 @@ use XoopsModules\Tadtools\AccessibilityFixer;
 use XoopsModules\Tadtools\CkEditor;
 use XoopsModules\Tadtools\My97DatePicker;
 use XoopsModules\Tadtools\TadDataCenter;
-use XoopsModules\Tadtools\TadUpFiles;
+use XoopsModules\Tadtools\TadFiles;
+use XoopsModules\Tadtools\TadFiles\TadFilesException;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_book3\Tools;
 
@@ -86,26 +87,14 @@ function tad_book3_docs_form($tbdsn = '', $tbsn = '')
     $xoopsTpl->assign('now', date("Y-m-d H:i:s"));
     $xoopsTpl->assign('groups', Utility::get_all_groups());
 
-    Utility::mk_dir(XOOPS_ROOT_PATH . "/uploads/tad_book3/$tbsn");
-    Utility::mk_dir(XOOPS_ROOT_PATH . "/uploads/tad_book3/$tbsn/$uid");
-
-    $TadUpFilesMp4 = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-    $TadUpFilesMp4->set_var("show_tip", false); //不顯示提示
-    $TadUpFilesMp4->set_col('mp4', $tbdsn); //若 $show_list_del_file ==true 時一定要有
-    $upform = $TadUpFilesMp4->upform(true, 'video', 1, true, '.mp4');
-    $xoopsTpl->assign('upform', $upform);
-
-    $TadUpFilesVtt = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-    $TadUpFilesVtt->set_col('vtt', $tbdsn);
-    $upform_vtt = $TadUpFilesVtt->upform(true, 'video_vtt', 1, true, '.vtt');
-    $xoopsTpl->assign('upform_vtt', $upform_vtt);
-
-    $TadUpFilesPic = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-    $TadUpFilesPic->set_col('pic', $tbdsn);
+    $files  = tad_book3_files($tbsn, $uid);
+    $doc_sn = $tbdsn ?: '';
+    $xoopsTpl->assign('upform', $files->item('mp4', $doc_sn)->form('video', maxFiles: 1, accept: '.mp4', hint: false));
+    $xoopsTpl->assign('upform_vtt', $files->item('vtt', $doc_sn)->form('video_vtt', maxFiles: 1, accept: '.vtt'));
     $upform_pic = '';
     //找不到可用的 ffmpeg／ffprobe 時才讓使用者自行上傳截圖
     if ('' === tad_book3_ffprobe_path($xoopsModuleConfig['ffmpeg_path'] ?? '')) {
-        $upform_pic = $TadUpFilesPic->upform(true, 'video_thumb', 1, true, '.jpg,.jpeg,.png,.gif,.webp');
+        $upform_pic = $files->item('pic', $doc_sn)->form('video_thumb', maxFiles: 1, accept: '.jpg,.jpeg,.png,.gif,.webp');
     }
     $xoopsTpl->assign('upform_pic', $upform_pic);
 
@@ -415,30 +404,40 @@ function check_update_child($tbsn, $category, $page, $paragraph, $category_old, 
     }
 }
 
-//上傳影片、字幕與截圖：模組層限定副檔名（TadUpFiles 再依副檔名檢查 MIME）
+//儲存影片、字幕與截圖：模組層限定副檔名（TadFiles 再依內容檢查 MIME）；有檔案不符規定時，其他檔案仍會存入，再回到文章頁說明原因
 function tad_book3_upload_media($tbsn, $uid, $tbdsn, $title)
 {
     global $xoopsModuleConfig;
 
-    $TadUpFilesMp4 = new TadUpFiles('tad_book3', "/$tbsn/$uid");
-    $TadUpFilesMp4->set_col('mp4', $tbdsn);
-    $TadUpFilesMp4->upload_file('video', null, null, null, $title, true, true, 'file_name', 'mp4');
+    $files  = tad_book3_files($tbsn, $uid);
+    $errors = [];
+    $save   = function ($files, $col_name, $field, $allow) use ($tbdsn, $title, &$errors) {
+        try {
+            $files->item($col_name, $tbdsn)->saveForm($field, maxWidth: 1920, thumbWidth: 480, description: $title, allow: $allow);
+        } catch (TadFilesException $e) {
+            $errors[] = TadFiles::escape($e->getMessage());
+        }
+    };
+
+    $save($files, 'mp4', 'video', 'mp4');
 
     //字幕須為 .vtt 且內容以 WEBVTT 開頭，否則不收
-    if (tad_book3_valid_vtt_upload('video_vtt')) {
-        $TadUpFilesVtt = new TadUpFiles('tad_book3', "/$tbsn/$uid");
-        $TadUpFilesVtt->set_col('vtt', $tbdsn);
-        $TadUpFilesVtt->upload_file('video_vtt', null, null, null, $title, true, true, 'file_name', 'vtt');
+    $vtt_name = implode(', ', array_filter((array) ($_FILES['video_vtt']['name'] ?? [])));
+    if ('' !== $vtt_name && !tad_book3_valid_vtt_upload('video_vtt')) {
+        $errors[] = sprintf(_MD_TADBOOK3_VTT_INVALID, TadFiles::escape($vtt_name));
+        unset($_FILES['video_vtt']);
     }
+    $save($files, 'vtt', 'video_vtt', 'vtt');
 
     $ffmpeg_path  = (string) ($xoopsModuleConfig['ffmpeg_path'] ?? '');
     $ffprobe_path = tad_book3_ffprobe_path($ffmpeg_path);
     if ('' === $ffprobe_path) {
-        $TadUpFilesPic = new TadUpFiles('tad_book3', "/$tbsn/$uid");
-        $TadUpFilesPic->set_col('pic', $tbdsn);
-        $TadUpFilesPic->upload_file('video_thumb', 1920, 480, null, $title, true, false, 'file_name', 'jpg;jpeg;png;gif;webp');
-    } elseif ($mp4_path = $TadUpFilesMp4->get_pic_file('file', 'dir', '', true)) {
-        //以 ffmpeg 擷取第 10 秒畫面當截圖，失敗時略過，不中斷存檔
+        $save($files->with(hashed: false), 'pic', 'video_thumb', 'jpg;jpeg;png;gif;webp');
+    } elseif ($mp4 = $files->item('mp4', $tbdsn)->first('file')) {
+        //以 ffmpeg 擷取第 10 秒畫面當截圖，與影片放在同一個上層目錄；失敗時略過，不中斷存檔
+        $mp4_path  = $mp4->path();
+        $image_dir = dirname($mp4_path, 2) . '/image';
+        Utility::mk_dir($image_dir);
         try {
             $ffmpeg = FFMpeg\FFMpeg::create([
                 'ffmpeg.binaries'  => $ffmpeg_path,
@@ -449,10 +448,14 @@ function tad_book3_upload_media($tbsn, $uid, $tbdsn, $title)
             $video = $ffmpeg->open($mp4_path);
             $video
                 ->frame(FFMpeg\Coordinate\TimeCode::fromSeconds(10))
-                ->save(XOOPS_ROOT_PATH . "/uploads/tad_book3/{$tbsn}/{$uid}/image/{$tbdsn}.jpg");
+                ->save("{$image_dir}/{$tbdsn}.jpg");
         } catch (\Throwable $e) {
             // 截圖失敗不影響文章儲存
         }
+    }
+
+    if ($errors) {
+        redirect_header("page.php?tbsn={$tbsn}&tbdsn={$tbdsn}", 5, implode('<br>', $errors));
     }
 }
 

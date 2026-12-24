@@ -71,3 +71,5 @@ define('_MD_TADBOOK3_APPLY_ALL', 'Apply to the bottom subfile at the same time')
 define('_MD_TADBOOK3_READING_STATUS', 'Reading Status');
 define('_MD_TADBOOK3_VIEWER', 'Viewer');
 define('_MD_TADBOOK3_UNABLE_LOG', 'You cannot use the view history function when the viewable video group is "All Open".');
+define('_MD_TADBOOK3_VTT_INVALID', '"%s" was not saved: subtitles must be a .vtt file in WEBVTT format');
+define('_MD_TADBOOK3_NEED_TADTOOLS', 'This feature requires TadTools 4.1.3 or later. Please upgrade the TadTools module first.');

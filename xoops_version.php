@@ -5,7 +5,7 @@ $modversion = [];
 //---模組基本資訊---//
 $modversion['name'] = _MI_TADBOOK3_NAME;
 // $modversion['version'] = 4.06;
-$modversion['version'] = (($_SESSION['xoops_version'] ?? 0) >= 20511) ? '5.1.0-Stable' : '5.1';
+$modversion['version'] = (($_SESSION['xoops_version'] ?? 0) >= 20511) ? '5.2.0-Stable' : '5.2';
 $modversion['description'] = _MI_TADBOOK3_DESC;
 $modversion['author'] = _MI_TADBOOK3_AUTHOR;
 $modversion['credits'] = 'geek01 , Michael Beck';
@@ -25,6 +25,7 @@ $modversion['author_website_url'] = 'https://tad0616.net/';
 $modversion['author_website_name'] = _MI_TAD_WEB;
 $modversion['min_php'] = 8.3;
 $modversion['min_xoops'] = '2.5.11';
+$modversion['min_tadtools'] = '4.1.3';
 
 //---paypal資訊---//
 $modversion['paypal'] = [

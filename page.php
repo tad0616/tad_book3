@@ -1,6 +1,5 @@
 <?php
 use Xmf\Request;
-use XoopsModules\Tadtools\TadUpFiles;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tadtools\VideoJs;
 use XoopsModules\Tad_book3\Tools;
@@ -128,24 +127,16 @@ function view_page($tbdsn = '')
     $now_uid = $xoopsUser ? $xoopsUser->uid() : 0;
     $xoopsTpl->assign('now_uid', $now_uid);
 
-    $TadUpFilesMp4 = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-    $TadUpFilesMp4->set_col('mp4', $tbdsn);
-    $mp4_path = $TadUpFilesMp4->get_pic_file('file', 'url', '', true);
-    if ($mp4_path && !$needpasswd) {
-        $TadUpFilesPic = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-        $TadUpFilesPic->set_col('pic', $tbdsn);
-        $video_thumb = $TadUpFilesPic->get_pic_file('images', 'url');
-
-        if (empty($video_thumb)) {
-            $video_thumb = XOOPS_URL . "/uploads/tad_book3/{$tbsn}/{$uid}/image/{$tbdsn}.jpg";
-        }
+    $files = tad_book3_files($tbsn, $uid);
+    $mp4   = $needpasswd ? null : $files->item('mp4', $tbdsn)->first('file');
+    if ($mp4) {
+        // 沒有上傳截圖時，使用 ffmpeg 擷取的畫面：與影片在同一個上層目錄，檔名為文章編號
+        $video_thumb = $files->item('pic', $tbdsn)->first()?->url() ?: dirname($mp4->url(), 2) . "/image/{$tbdsn}.jpg";
         $xoopsTpl->assign('video_thumb', $video_thumb);
-        $VideoJs = new VideoJs('tad_book3_video', $mp4_path, $video_thumb, '', false, false);
+        $VideoJs = new VideoJs('tad_book3_video', $mp4->url(), $video_thumb, '', false, false);
 
         // 找出字幕
-        $TadUpFilesVtt = new TadUpFiles("tad_book3", "/$tbsn/$uid");
-        $TadUpFilesVtt->set_col('vtt', $tbdsn);
-        $video_vtt = $TadUpFilesVtt->get_pic_file('file', 'url', '', true);
+        $video_vtt = $files->item('vtt', $tbdsn)->first('file')?->url();
 
         if ($video_vtt) {
             $VideoJs->set_var('vtt', $video_vtt);

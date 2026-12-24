@@ -3,6 +3,7 @@ use XoopsModules\Tadtools\AccessibilityFixer;
 use XoopsModules\Tadtools\CkEditor;
 use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\TadDataCenter;
+use XoopsModules\Tadtools\TadFiles;
 use XoopsModules\Tadtools\TreeTable;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_book3\Tools;
@@ -18,6 +19,46 @@ define('_TADBOOK3_BOOK_URL', XOOPS_URL . '/uploads/tad_book3');
 //判斷是否對該模組有管理權限
 if (!isset($tad_book3_adm)) {
     $tad_book3_adm = isset($xoopsUser) && \is_object($xoopsUser) ? $xoopsUser->isAdmin() : false;
+}
+
+//附件工具：影片（mp4）、字幕（vtt）以加密檔名存放，截圖（pic）不加密；TadTools 版本不足時提示升級
+function tad_book3_files($tbsn = 0, $uid = 0)
+{
+    if (!class_exists(TadFiles::class)) {
+        xoops_loadLanguage('main', 'tad_book3');
+        redirect_header(XOOPS_URL . '/', 5, _MD_TADBOOK3_NEED_TADTOOLS);
+    }
+
+    return TadFiles::module('tad_book3', $tbsn ? "/{$tbsn}/{$uid}" : '', hashed: true);
+}
+
+//刪除文章的影片、字幕與截圖；$files 由呼叫端在刪除文章前先取得，TadTools 版本不足時才不會只刪掉文章
+function tad_book3_delete_media($files, $tbdsn_arr)
+{
+    foreach (['mp4', 'vtt', 'pic'] as $col_name) {
+        $files->items($col_name, $tbdsn_arr)->deleteAll(force: true);
+    }
+
+    //ffmpeg 擷取的截圖沒有附件紀錄，檔名就是文章編號
+    foreach (glob(_TADBOOK3_BOOK_DIR . '/[0-9]*/[0-9]*/image/[0-9]*.jpg') ?: [] as $jpg) {
+        if (in_array(basename($jpg, '.jpg'), array_map('strval', $tbdsn_arr), true)) {
+            unlink($jpg);
+        }
+    }
+}
+
+//取得符合條件的文章編號
+function tad_book3_docs_sn($where, $sn)
+{
+    global $xoopsDB;
+    $sql    = 'SELECT d.`tbdsn` FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` AS d LEFT JOIN `' . $xoopsDB->prefix('tad_book3') . '` AS b ON d.`tbsn` = b.`tbsn` WHERE ' . $where . ' = ?';
+    $result = Utility::query($sql, 'i', [$sn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    $tbdsn_arr = [];
+    while (list($tbdsn) = $xoopsDB->fetchRow($result)) {
+        $tbdsn_arr[] = (int) $tbdsn;
+    }
+
+    return $tbdsn_arr;
 }
 
 //狀態變更操作須以 POST 送出並通過 XOOPS 安全權杖驗證
@@ -976,9 +1017,11 @@ function delete_tad_book3_docs($tbdsn = '')
 {
     global $xoopsDB;
     tad_book3_check_token();
+    $files = tad_book3_files();
     check_update_cpps_del($tbdsn);
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbdsn`=?';
     Utility::query($sql, 'i', [$tbdsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    tad_book3_delete_media($files, [(int) $tbdsn]);
 
 }
 
@@ -1051,12 +1094,15 @@ function delete_tad_book3($tbsn = '')
         }
     }
 
+    $files     = tad_book3_files();
+    $tbdsn_arr = tad_book3_docs_sn('d.`tbsn`', $tbsn);
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn`=?';
     Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     //先刪除底下所有連結
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3') . '` WHERE `tbsn`=?';
     Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    tad_book3_delete_media($files, $tbdsn_arr);
 
 }
 
@@ -1069,6 +1115,8 @@ function delete_tad_book3_cate($tbcsn = '')
         redirect_header('index.php', 3, _MD_TADBOOK3_NEED_AUTHOR);
     }
     //先刪除分類下書籍的文章，避免留下孤兒資料
+    $files     = tad_book3_files();
+    $tbdsn_arr = tad_book3_docs_sn('b.`tbcsn`', $tbcsn);
     $sql = 'DELETE d FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` AS d INNER JOIN `' . $xoopsDB->prefix('tad_book3') . '` AS b ON d.`tbsn` = b.`tbsn` WHERE b.`tbcsn` = ?';
     Utility::query($sql, 'i', [$tbcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
@@ -1077,6 +1125,7 @@ function delete_tad_book3_cate($tbcsn = '')
 
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_book3_cate') . '` WHERE `tbcsn` = ?';
     Utility::query($sql, 'i', [$tbcsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    tad_book3_delete_media($files, $tbdsn_arr);
 
 }
 

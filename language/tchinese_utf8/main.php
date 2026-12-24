@@ -71,3 +71,5 @@ define('_MD_TADBOOK3_APPLY_ALL', '同時套用到底下子文件');
 define('_MD_TADBOOK3_READING_STATUS', '觀看紀錄');
 define('_MD_TADBOOK3_VIEWER', '觀看者');
 define('_MD_TADBOOK3_UNABLE_LOG', '可觀看影片群組為「全部開放」時，無法使用觀看紀錄功能');
+define('_MD_TADBOOK3_VTT_INVALID', '「%s」未儲存：字幕必須是 WEBVTT 格式的 .vtt 檔');
+define('_MD_TADBOOK3_NEED_TADTOOLS', '此功能需要 TadTools 4.1.3 以上版本，請先升級 TadTools 模組。');
