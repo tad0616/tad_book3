@@ -1,4 +1,4 @@
-Tad Book3 5.2 (unreleased)
+Tad Book3 5.2 (Released on 2026-12-25)
 ====================================
 1. Attachments now use the new attachment tool and require TadTools 4.1.3 or later
 2. Fix videos, subtitles and screenshots being left behind when an article, book or category is deleted
