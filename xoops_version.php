@@ -5,7 +5,7 @@ $modversion = [];
 //---模組基本資訊---//
 $modversion['name'] = _MI_TADBOOK3_NAME;
 // $modversion['version'] = 4.06;
-$modversion['version'] = (($_SESSION['xoops_version'] ?? 0) >= 20511) ? '5.2.0-Stable' : '5.2';
+$modversion['version'] = (($_SESSION['xoops_version'] ?? 0) >= 20511) ? '5.2.1-Stable' : '5.21';
 $modversion['description'] = _MI_TADBOOK3_DESC;
 $modversion['author'] = _MI_TADBOOK3_AUTHOR;
 $modversion['credits'] = 'geek01 , Michael Beck';
@@ -17,7 +17,7 @@ $modversion['dirname'] = basename(__DIR__);
 
 //---模組狀態資訊---//
 // release: 2026-12-25, v5.2
-$modversion['release_date'] = '2026-12-25';
+$modversion['release_date'] = '2026-12-27'; // release: 2026-12-27 v5.2.1
 $modversion['module_website_url'] = 'https://tad0616.net/';
 $modversion['module_website_name'] = _MI_TAD_WEB;
 $modversion['module_status'] = 'release';

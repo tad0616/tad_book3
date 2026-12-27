@@ -25,6 +25,12 @@ if (!isset($tad_book3_adm)) {
 function tad_book3_files($tbsn = 0, $uid = 0)
 {
     if (!class_exists(TadFiles::class)) {
+        $autoloader = XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
+        if (is_file($autoloader)) {
+            require $autoloader;
+        }
+    }
+    if (!class_exists(TadFiles::class)) {
         xoops_loadLanguage('main', 'tad_book3');
         redirect_header(XOOPS_URL . '/', 5, _MD_TADBOOK3_NEED_TADTOOLS);
     }
