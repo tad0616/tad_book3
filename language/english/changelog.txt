@@ -1,6 +1,7 @@
-Tad Book3 5.2.1 (Released on 2026-12-27)
+Tad Book3 5.2.1 (Released on 2026-12-28)
 ====================================
 1. Fixed an issue where the module falsely prompted to upgrade TadTools even when a newer version was already installed
+2. Fixed a possible "TadTools class not found" error when opening a book or article right after the cache was cleared
 
 Tad Book3 5.2 (Released on 2026-12-25)
 ====================================
