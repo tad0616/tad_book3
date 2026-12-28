@@ -5,7 +5,7 @@ $modversion = [];
 //---模組基本資訊---//
 $modversion['name'] = _MI_TADBOOK3_NAME;
 // $modversion['version'] = 4.06;
-$modversion['version'] = (($_SESSION['xoops_version'] ?? 0) >= 20511) ? '5.2.1-Stable' : '5.21';
+$modversion['version'] = (($_SESSION['xoops_version'] ?? 0) >= 20511) ? '5.2.2-Stable' : '5.22';
 $modversion['description'] = _MI_TADBOOK3_DESC;
 $modversion['author'] = _MI_TADBOOK3_AUTHOR;
 $modversion['credits'] = 'geek01 , Michael Beck';
