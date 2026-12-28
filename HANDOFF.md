@@ -1,26 +1,21 @@
 # 工作交接
 
 ## 目標
-- 依 `MODULE-CHECK.md` 驗證並修補 tad_book3 稽核問題（XOOPS 2.7.4、PHP 8.3～8.5、Bootstrap 5、無障礙 AAA），並完成使用者決定的項目（MC-008～MC-021）。
+- 依 `MODULE-CHECK.md` 完成 tad_book3 稽核修補並釋出（XOOPS 2.7.4、PHP 8.3～8.5、Bootstrap 5、無障礙 AAA）。
 
 ## 已完成
-- MC-001～MC-021 中 19 項「已修正且已驗證」，已精簡移入 `MODULE-CHECK.md` 的「已結案摘要」；舊稽核紀錄在 `MODULE-CHECK-archive.md`。
-- tad_book3 的修改已由使用者提交（commit 48b7b0c），版號 5.1（README「Tad Book3 5.1 (尚未釋出)」共 22 項）。
-- 所有變更檔已以 PHP 8.3／8.4／8.5 `php -l` 通過，並於本機 http://localhost 實測。
+- 5.2 已於 2026-12-25 打包並上架 XOOPS 輕鬆架官網（module_sn 25、update_sn 2190），訂閱通知已發送；已確認 ZIP 內容與官網頁面，未從官網下載安裝測試。
+- MC-001～MC-025 已結案，摘要與驗證日期見 `MODULE-CHECK.md`，較舊的稽核紀錄在 `MODULE-CHECK-archive.md`。
+- 5.2 程式已提交（a70c735）並推送；MC-021 的 tadtools 修改也已提交，官網已有 TadTools 4.1.4。
 
 ## 下一步（照優先順序）
-1. tadtools 有未提交修改（MC-021）：`../tadtools/class/TadDataCenter.php` 與 `../tadtools/README`（4.1.2 第 8 項），請使用者確認後提交。
-2. `MODULE-CHECK.md` → MC-006：模組自身已通過鍵盤焦點與對比檢查，剩螢幕閱讀器（NVDA 等）實測；佈景連結色、Bootstrap 預設按鈕、tad_adm 標頭未達 7:1，不在本模組範圍。
-3. `MODULE-CHECK.md` → MC-011：需在有 ffmpeg／ffprobe 的環境（含 Linux 主機）測影片自動截圖；本機未安裝 ffmpeg。
-4. XOOPS 2.5.x 回歸測試（無測試站），重點：HTMLPurifier 不存在時 `Tools::purify()` 的 FilterInput 備援、資料表升級 `go_update_51()`。
-5. 兩項都結案後可再「精簡 MODULE-CHECK.md」。
-
-## 動過的檔案
-- tad_book3：已全數提交於 48b7b0c（含 `vendor/`、`composer.lock`）。
-- `../tadtools/class/TadDataCenter.php` `getData()`（約 546 行）— 有資料名稱但 `col_sn` 為空字串時不加 `col_sn` 條件；`col_sn` 為 0 照舊過濾。
-- `../tadtools/README` — 4.1.2 加一筆。
+1. `MODULE-CHECK.md` → MC-026：編輯文章時直接上傳新影片是否要取代舊影片，待使用者決定。
+2. `MODULE-CHECK.md` → MC-027：刪除書籍時是否一併刪除封面圖與觀看紀錄，待使用者決定。
+3. XOOPS 2.5.x 回歸測試（阻礙：無測試站），重點：沒有 HTMLPurifier 時 `Tools::purify()` 的 FilterInput 備援、資料表升級 `go_update_51()`。
+4. 在有 ffmpeg／ffprobe 的環境（含 Linux 主機）測影片自動截圖（阻礙：本機未安裝）。
 
 ## 已做的決策
+- 附件改用 TadFiles，因此最低需求為 TadTools 4.1.3；正式站要先更新 TadTools 再更新本模組。
 - MC-008 完整遷移（InnoDB＋utf8mb4），MC-010 密碼雜湊＋session 限次（清 cookie 會重置次數，使用者接受）。
 - MC-013 只在儲存時淨化、管理員不淨化、既有資料不動。
 - MC-021 修在 tadtools 而非模組內繞過，讓 actreg 等模組一併受益（actreg 本機無資料表未實測）。
