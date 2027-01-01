@@ -54,10 +54,8 @@ function view_page($tbdsn = '')
         $$key = $value;
     }
 
-    if (!empty($from_tbdsn)) {
-        $form_page = get_tad_book3_docs($from_tbdsn);
-        $content .= $form_page['content'] ?? '';
-    }
+    //引用文章僅在目前使用者有來源文章閱讀權時才併入內容
+    $content .= tad_book3_from_doc_content($from_tbdsn ?? 0);
 
     $book = get_tad_book3($tbsn);
     if (empty($book)) {

@@ -147,6 +147,9 @@ function insert_tad_book3_docs()
         redirect_header('index.php', 3, _MD_TADBOOK3_NEED_AUTHOR);
     }
 
+    //引用文章須為目前使用者有閱讀權的文章，否則不儲存引用關係
+    $from_tbdsn = tad_book3_valid_from_tbdsn($from_tbdsn);
+
     check_update_cpps_add($tbsn, $category, $page, $paragraph, $sort);
 
     $read_group_arr  = (array) ($_POST['read_group'] ?? ['']);
@@ -197,6 +200,9 @@ function update_tad_book3_docs($tbdsn = '')
     if (!$tad_book3_adm && (!chk_edit_power($old_book['author'] ?? '') || !chk_edit_power($new_book['author'] ?? ''))) {
         redirect_header('index.php', 3, _MD_TADBOOK3_NEED_AUTHOR);
     }
+
+    //引用文章須為目前使用者有閱讀權的文章，否則不儲存引用關係
+    $from_tbdsn = tad_book3_valid_from_tbdsn($from_tbdsn, $tbdsn);
 
     check_update_cpps_add($tbsn, $category, $page, $paragraph, $sort, $tbdsn);
     $read_group_arr  = (array) ($_POST['read_group'] ?? ['']);

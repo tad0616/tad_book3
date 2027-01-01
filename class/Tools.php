@@ -94,6 +94,53 @@ class Tools
         return $inBookGroup && $inPageGroup;
     }
 
+    /**
+     * 目前使用者是否可閱讀指定文章（引用文章儲存與顯示共用，純判斷不查資料庫）
+     *
+     * 規則比照 page.php view_page()：文章未啟用時僅共同編輯者／模組管理員可看，
+     * 書籍與文章的閱讀群組須同時符合，未到群組可觀看起始日期不可看，
+     * 書籍有密碼時須已通過密碼檢查。
+     *
+     * @param array $doc       文章資料（enable、read_group）
+     * @param array $book      來源書籍資料（read_group）
+     * @param array $user_groups 目前使用者的群組編號
+     * @param bool  $is_editor 是否為來源書籍共同編輯者或模組管理員
+     * @param bool  $passwd_ok 是否已通過來源書籍密碼檢查（無密碼為 true）
+     * @param int   $start_ts  群組可觀看起始時間（0 表示無限制）
+     * @param int   $now       目前時間（0 表示以 time() 取得）
+     */
+    public static function can_read_doc($doc, $book, $user_groups, $is_editor, $passwd_ok, $start_ts = 0, $now = 0)
+    {
+        if (empty($doc) || empty($book) || !is_array($doc) || !is_array($book)) {
+            return false;
+        }
+
+        if ('1' != ($doc['enable'] ?? '') && !$is_editor) {
+            return false;
+        }
+
+        $book_groups = array_filter(explode(',', (string) ($book['read_group'] ?? '')));
+        $doc_groups  = array_filter(explode(',', (string) ($doc['read_group'] ?? '')));
+        if (!empty($book_groups) || !empty($doc_groups)) {
+            $user_groups = array_map('intval', (array) $user_groups);
+            if (empty($user_groups)) {
+                return false;
+            }
+            $in_book_group = empty($book_groups) || array_intersect($user_groups, array_map('intval', $book_groups));
+            $in_doc_group  = empty($doc_groups) || array_intersect($user_groups, array_map('intval', $doc_groups));
+            if (!$in_book_group || !$in_doc_group) {
+                return false;
+            }
+        }
+
+        $now = $now > 0 ? (int) $now : time();
+        if ((int) $start_ts > $now) {
+            return false;
+        }
+
+        return (bool) $passwd_ok;
+    }
+
     public static function get_start_ts($tbdsn = '', $type = 'read', $ok_group = '')
     {
         global $xoopsUser;

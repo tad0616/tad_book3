@@ -304,24 +304,38 @@ function tad_book3_export($tbsn = '')
         redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADBOOK3_NEED_AUTHOR);
     }
 
-    $rand = Utility::randStr();
+    $tbsn = (int) $tbsn;
+    //匯入後圖片／檔案的亂數資料夾名稱（pic_name 欄位亦存此值，匯入端據此找封面圖）
+    $rand = bin2hex(random_bytes(8));
 
-    $tadbook3_dir     = XOOPS_ROOT_PATH . '/uploads/tad_book3';
-    $import_dir       = str_replace(['|', '%', ' ', '<', '>'], '', "{$tadbook3_dir}/import_{$tbsn}");
+    $tadbook3_dir = XOOPS_ROOT_PATH . '/uploads/tad_book3';
+    //匯出暫存放在不可公開存取的位置（優先 xoops_data），目錄名含 32 碼隨機值，
+    //打包下載後即刪除；zip 內部仍維持 import_{tbsn}/... 結構以相容匯入流程
+    $export_token = bin2hex(random_bytes(16));
+    $tmp_base     = (defined('XOOPS_VAR_PATH') && is_dir(XOOPS_VAR_PATH) && is_writable(XOOPS_VAR_PATH))
+        ? XOOPS_VAR_PATH
+        : sys_get_temp_dir();
+    $export_root      = rtrim($tmp_base, '/\\') . '/tad_book3_export_' . $export_token;
+    $import_dir       = "{$export_root}/import_{$tbsn}";
     $from_file_dir    = "{$tadbook3_dir}/file";
     $from_image_dir   = "{$tadbook3_dir}/image";
     $import_file_dir  = "{$import_dir}/file/{$rand}";
     $import_image_dir = "{$import_dir}/image/{$rand}";
     $bookfile         = "{$import_dir}/1_book.sql";
     $docsfile         = "{$import_dir}/2_docs.sql";
-    Utility::rrmdir($import_dir);
-    Utility::mk_dir($import_dir);
-    Utility::mk_dir($import_dir . '/file');
-    Utility::mk_dir($import_dir . '/image');
-    Utility::mk_dir($import_file_dir);
-    Utility::mk_dir($import_image_dir);
+    $zip_name         = $export_root . '.zip';
 
-    copy($tadbook3_dir . "/{$book['pic_name']}", $import_file_dir . '/book.png');
+    foreach ([$import_dir, $import_dir . '/file', $import_dir . '/image', $import_file_dir, $import_image_dir] as $dir) {
+        if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
+            tad_book3_export_cleanup($export_root, $zip_name);
+            redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADBOOK3_NEED_AUTHOR);
+        }
+    }
+
+    $pic_name = basename((string) ($book['pic_name'] ?? ''));
+    if ('' !== $pic_name && is_file("{$tadbook3_dir}/{$pic_name}")) {
+        copy("{$tadbook3_dir}/{$pic_name}", $import_file_dir . '/book.png');
+    }
 
     $cols = $vals = '';
     foreach ($book as $col => $val) {
@@ -353,12 +367,36 @@ function tad_book3_export($tbsn = '')
 
     file_put_contents($bookfile, $current);
 
+    //把文章內容引用的圖片／檔案複製到匯出暫存目錄（相對路徑含 .. 者不複製）
+    $copy_export_file = static function ($rel_path, $from_dir, $import_type_dir) {
+        $rel_path = '/' . ltrim(str_replace('\\', '/', (string) $rel_path), '/');
+        foreach (explode('/', $rel_path) as $segment) {
+            if ('..' === $segment) {
+                return;
+            }
+        }
+        $from_file = $from_dir . $rel_path;
+        $real_from = realpath($from_file);
+        $real_dir  = realpath($from_dir);
+        if (false === $real_from || false === $real_dir || !is_file($real_from)
+            || 0 !== strpos(str_replace('\\', '/', $real_from), rtrim(str_replace('\\', '/', $real_dir), '/') . '/')) {
+            return;
+        }
+        $new_file = $import_type_dir . $rel_path;
+        $new_dir  = dirname($new_file);
+        if (!is_dir($new_dir)) {
+            mkdir($new_dir, 0700, true);
+        }
+        if (is_dir($new_dir)) {
+            copy($real_from, $new_file);
+        }
+    };
+
     //輸出文章設定
     $current = '';
     $sql     = 'SELECT * FROM `' . $xoopsDB->prefix('tad_book3_docs') . '` WHERE `tbsn`=? ORDER BY `category`, `page`, `paragraph`, `sort`';
     $result  = Utility::query($sql, 'i', [$tbsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    $all = '';
     while (false !== ($doc = $xoopsDB->fetchArray($result))) {
         $cols = $vals = '';
         foreach ($doc as $col => $val) {
@@ -379,25 +417,7 @@ function tad_book3_export($tbsn = '')
 
                             $val = str_replace($image_url, str_replace('tad_book3/image', "tad_book3/image/{$rand}", $image), $val);
 
-                            $form_image = XOOPS_ROOT_PATH . $image;
-                            $new_image  = XOOPS_ROOT_PATH . str_replace('tad_book3/image', "tad_book3/import_{$tbsn}/image/{$rand}", $image);
-                            $image_dir  = mb_substr(dirname(str_replace($from_image_dir, '', $form_image)), 1);
-                            $dirs       = explode('/', $image_dir);
-                            if (is_array($dirs)) {
-                                $new_import_image_dir = $import_image_dir;
-                                foreach ($dirs as $d) {
-                                    $new_import_image_dir = $new_import_image_dir . '/' . $d;
-                                    Utility::mk_dir($new_import_image_dir);
-                                }
-                            }
-
-                            if (file_exists($form_image)) {
-                                if (copy($form_image, $new_image)) {
-                                    $all .= "<li>[{$image}] {$form_image}→{$new_image}</li>";
-                                } else {
-                                    $all .= "<li style='color:red'>{$form_image}→{$new_image} 複製失敗！</li>";
-                                }
-                            }
+                            $copy_export_file(mb_substr($image, mb_strlen('{{path}}/uploads/tad_book3/image')), $from_image_dir, $import_image_dir);
                         }
                     }
                 }
@@ -411,25 +431,7 @@ function tad_book3_export($tbsn = '')
 
                             $val = str_replace($file_url, str_replace('tad_book3/file', "tad_book3/file/{$rand}", $file), $val);
 
-                            $form_file = XOOPS_ROOT_PATH . $file;
-                            $new_file  = XOOPS_ROOT_PATH . str_replace('tad_book3/file', "tad_book3/import_{$tbsn}/file/{$rand}", $file);
-                            $file_dir  = mb_substr(dirname(str_replace($from_file_dir, '', $form_file)), 1);
-                            $dirs      = explode('/', $file_dir);
-                            if (is_array($dirs)) {
-                                $new_import_file_dir = $import_file_dir;
-                                foreach ($dirs as $d) {
-                                    $new_import_file_dir = $new_import_file_dir . '/' . $d;
-                                    Utility::mk_dir($new_import_file_dir);
-                                }
-                            }
-
-                            if (file_exists($form_file)) {
-                                if (copy($form_file, $new_file)) {
-                                    $all .= "<li>[{$file}] {$form_file}→{$new_file}</li>";
-                                } else {
-                                    $all .= "<li style='color:red'>{$form_file}→{$new_file} 複製失敗！</li>";
-                                }
-                            }
+                            $copy_export_file(mb_substr($file, mb_strlen('{{path}}/uploads/tad_book3/file')), $from_file_dir, $import_file_dir);
                         }
                     }
                 }
@@ -446,20 +448,56 @@ function tad_book3_export($tbsn = '')
 
     file_put_contents($docsfile, $current);
 
-    $zip_file = "import_{$tbsn}_" . Utility::randStr() . '.zip';
-    $zip_name = XOOPS_ROOT_PATH . '/uploads/tad_book3/' . $zip_file;
-
     require_once __DIR__ . '/class/pclzip.lib.php';
     $zipfile = new \XoopsModules\Tad_book3\PclZip($zip_name);
-    $v_list  = $zipfile->create($import_dir, PCLZIP_OPT_REMOVE_PATH, XOOPS_ROOT_PATH . '/uploads/tad_book3');
+    $v_list  = $zipfile->create($import_dir, PCLZIP_OPT_REMOVE_PATH, $export_root);
 
-    if (0 == $v_list) {
-        die('Error : ' . $zipfile->errorInfo(true));
+    if (0 == $v_list || !is_file($zip_name)) {
+        $error = $zipfile->errorInfo(true);
+        tad_book3_export_cleanup($export_root, $zip_name);
+        die('Error : ' . $error);
     }
-    header('location:' . XOOPS_URL . '/uploads/tad_book3/' . $zip_file);
 
+    //直接串流下載給已通過作者權限檢查的使用者，不留下公開可存取的匯出檔
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    header('Content-Type: application/zip');
+    header('Content-Disposition: attachment; filename="import_' . $tbsn . '.zip"');
+    header('Content-Length: ' . filesize($zip_name));
+    header('Cache-Control: no-store, private');
+    header('X-Content-Type-Options: nosniff');
+    readfile($zip_name);
+
+    tad_book3_export_cleanup($export_root, $zip_name);
     exit;
-    //http://120.115.2.90/uploads/tad_book3/file/school_news_20140815.zip
+}
+
+//刪除匯出暫存目錄與 zip（刪除失敗不影響已完成的下載，僅記錄）
+function tad_book3_export_cleanup($export_root, $zip_name)
+{
+    if (is_file($zip_name) && !@unlink($zip_name)) {
+        error_log('tad_book3 export cleanup failed: ' . $zip_name);
+    }
+
+    if (!is_dir($export_root)) {
+        return;
+    }
+
+    $items = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($export_root, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($items as $item) {
+        $path = $item->getPathname();
+        $ok   = $item->isDir() ? @rmdir($path) : @unlink($path);
+        if (!$ok) {
+            error_log('tad_book3 export cleanup failed: ' . $path);
+        }
+    }
+    if (!@rmdir($export_root)) {
+        error_log('tad_book3 export cleanup failed: ' . $export_root);
+    }
 }
 
 //更新排序

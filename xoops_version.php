@@ -5,7 +5,8 @@ $modversion = [];
 //---模組基本資訊---//
 $modversion['name'] = _MI_TADBOOK3_NAME;
 // $modversion['version'] = 4.06;
-$modversion['version'] = (($_SESSION['xoops_version'] ?? 0) >= 20511) ? '5.2.1-Stable' : '5.21';
+// version: 5.2.4
+$modversion['version'] = (($_SESSION['xoops_version'] ?? 0) >= 20511) ? '5.2.4-Stable' : '5.24';
 $modversion['description'] = _MI_TADBOOK3_DESC;
 $modversion['author'] = _MI_TADBOOK3_AUTHOR;
 $modversion['credits'] = 'geek01 , Michael Beck';
@@ -17,7 +18,7 @@ $modversion['dirname'] = basename(__DIR__);
 
 //---模組狀態資訊---//
 // release: 2026-12-25, v5.2
-$modversion['release_date'] = '2026-12-28'; // release: 2026-12-28, v5.2.1
+$modversion['release_date'] = '2027-01-01'; // release: 2027-01-01, v5.2.4 export and reference permission hardening
 $modversion['module_website_url'] = 'https://tad0616.net/';
 $modversion['module_github_repository'] = 'tad0616/' . basename(__DIR__);
 $modversion['module_website_name'] = _MI_TAD_WEB;
@@ -26,7 +27,7 @@ $modversion['author_website_url'] = 'https://tad0616.net/';
 $modversion['author_website_name'] = _MI_TAD_WEB;
 $modversion['min_php'] = 8.3;
 $modversion['min_xoops'] = '2.5.11';
-$modversion['min_tadtools'] = '4.1.3';
+$modversion['min_tadtools'] = '4.1.6';
 
 //---paypal資訊---//
 $modversion['paypal'] = [

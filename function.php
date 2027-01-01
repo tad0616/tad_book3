@@ -102,6 +102,68 @@ function tad_book3_passwd_ok($tbsn, $passwd)
     return isset($_SESSION['tad_book3_passwd'][$tbsn]) && hash_equals((string) $passwd, (string) $_SESSION['tad_book3_passwd'][$tbsn]);
 }
 
+//目前使用者是否可閱讀指定文章（引用文章儲存與顯示共用）
+function tad_book3_can_read_doc($doc, $book)
+{
+    global $xoopsUser, $tad_book3_adm;
+    if (empty($doc) || empty($book) || !is_array($doc) || !is_array($book)) {
+        return false;
+    }
+
+    $is_editor   = !empty($tad_book3_adm) || chk_edit_power($book['author'] ?? '');
+    $user_groups = is_object($xoopsUser) ? $xoopsUser->getGroups() : [];
+    $start_ts    = Tools::get_start_ts($doc['tbdsn'] ?? 0, 'read', $doc['read_group'] ?? '');
+
+    return Tools::can_read_doc(
+        $doc,
+        $book,
+        $user_groups,
+        $is_editor,
+        tad_book3_passwd_ok($book['tbsn'] ?? 0, $book['passwd'] ?? ''),
+        $start_ts ? (int) $start_ts : 0
+    );
+}
+
+//引用文章內容：僅在目前使用者有來源文章閱讀權時才回傳，否則回傳空字串
+function tad_book3_from_doc_content($from_tbdsn)
+{
+    $from_tbdsn = (int) $from_tbdsn;
+    if ($from_tbdsn <= 0) {
+        return '';
+    }
+
+    $doc = get_tad_book3_docs($from_tbdsn);
+    if (empty($doc)) {
+        return '';
+    }
+
+    $book = get_tad_book3($doc['tbsn'] ?? 0);
+
+    return tad_book3_can_read_doc($doc, $book) ? (string) ($doc['content'] ?? '') : '';
+}
+
+//儲存引用文章編號前驗證閱讀權：無權閱讀（或引用自己）時回傳 0，不中斷文章儲存
+function tad_book3_valid_from_tbdsn($from_tbdsn, $exclude_tbdsn = 0)
+{
+    $from_tbdsn = (int) $from_tbdsn;
+    if ($from_tbdsn <= 0 || $from_tbdsn === (int) $exclude_tbdsn) {
+        return 0;
+    }
+
+    return tad_book3_can_read_from_doc($from_tbdsn) ? $from_tbdsn : 0;
+}
+
+//來源文章是否存在且目前使用者有閱讀權（內容為空的文章也算有效引用）
+function tad_book3_can_read_from_doc($from_tbdsn)
+{
+    $doc = get_tad_book3_docs((int) $from_tbdsn);
+    if (empty($doc)) {
+        return false;
+    }
+
+    return tad_book3_can_read_doc($doc, get_tad_book3($doc['tbsn'] ?? 0));
+}
+
 //書籍密碼一律以雜湊儲存
 function tad_book3_passwd_hash($plain)
 {
